@@ -60,7 +60,10 @@ try:
     pipe.load_lora_weights(LORA, weight_name=LDIR + "high_noise_model.safetensors", adapter_name="light_hi")
     pipe.load_lora_weights(LORA, weight_name=LDIR + "low_noise_model.safetensors", adapter_name="light_lo",
                            load_into_transformer_2=True)
-    pipe.enable_model_cpu_offload(gpu_id=0)
+    # run 50855501409: with whole-model offload every size ran out of the T4's 15 GB (the 4-bit expert alone is
+    # ~9.6 GB); here the weights stay in the machine's memory and move to the card one layer at a time
+    pipe.enable_sequential_cpu_offload(gpu_id=0)
+    state["offload"] = "sequential"
     pipe.vae.enable_tiling()
     state["loaded_s"] = round(time.time() - T0)
     save()

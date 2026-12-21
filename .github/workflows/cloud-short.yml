@@ -1,0 +1,88 @@
+# Main engine since 2026-12-17: one whole Short on this GitHub runner, with no GPU and no queue. Pictures come
+# from ModelScope (the channel's own Z-Image-Turbo model) and, when its daily credit is used up, Cloudflare
+# Workers AI; their keys come from the channel's private Kaggle dataset "ranked-image-keys". The files go up as
+# an artifact that tools/collect.py turns into the day's video, and the status is refreshed at once.
+name: cloud-short
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Story track for this one run (empty = the normal rotation)"
+        required: false
+        default: ""
+
+concurrency:
+  group: cloud-short
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write    # start collect.yml when the video is ready
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu "numpy<2.0.0" opencv-python-headless==4.10.0.84 transformers soundfile huggingface_hub safetensors==0.5.3 imageio-ffmpeg==0.5.1 "pillow>=10.2.0" kaggle==2.2.5 six==1.17.0 requests==2.34.2 spylls==0.1.7 trendspy==0.1.6 hijridate==2.5.0
+      - name: Word-timing model (Arabic wav2vec2), downloaded each run, nothing stored
+        continue-on-error: true      # without it words are timed by their length: the video is still made
+        run: |
+          cd "$RUNNER_TEMP"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('jonatasgrosman/wav2vec2-large-xlsr-53-arabic', local_dir='aligner', allow_patterns=['*.json', 'pytorch_model.bin'])"
+          echo "ALIGN_DIR=$RUNNER_TEMP/aligner" >> "$GITHUB_ENV"
+          du -sh aligner
+      - name: Character inspector model (CLIP ViT-B/16, open weights), downloaded each run, nothing stored
+        continue-on-error: true      # without it the pictures pass unchecked: the video is still made
+        run: |
+          cd "$RUNNER_TEMP"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('openai/clip-vit-base-patch16', local_dir='clip', allow_patterns=['*.json', '*.txt', 'pytorch_model.bin'])"
+          echo "CLIP_DIR=$RUNNER_TEMP/clip" >> "$GITHUB_ENV"
+          du -sh clip
+      - name: Image service keys (from the private Kaggle dataset)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          d="$RUNNER_TEMP/ik"
+          kaggle datasets download wondervault/ranked-image-keys -p "$d" --unzip -q >/dev/null 2>&1 || true
+          for f in modelscope_token cf_api_token cf_account_id; do
+            if [ -s "$d/$f.txt" ]; then
+              v="$(tr -d '\r\n' < "$d/$f.txt")"
+              echo "::add-mask::$v"
+              echo "$(echo "$f" | tr '[:lower:]' '[:upper:]')=$v" >> "$GITHUB_ENV"
+            else
+              echo "::warning::$f.txt is missing from ranked-image-keys"
+            fi
+          done
+          rm -rf "$d"
+      - name: Make the Short
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}     # the scenes move on Kaggle's free GPU (pipeline/motion.py)
+          TRACK: ${{ inputs.track }}
+          CLOUD_OUT: ${{ runner.temp }}/cloud_out
+        run: python tools/cloud_run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-short-${{ github.run_id }}
+          path: ${{ runner.temp }}/cloud_out
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Refresh the status now
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/collect.yml/dispatches" -f ref=main || true

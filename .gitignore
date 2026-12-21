@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+work/
+out/
+.venv/
+dist/
+state/
+cache/

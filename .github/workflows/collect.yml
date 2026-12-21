@@ -1,0 +1,40 @@
+# Collects the day's Short from Kaggle into the branch `daily` and refreshes STATUS.md there.
+# Started by the control page's Apps Script tick() (hourly, every 20 minutes while a Short is finishing, and right
+# after each publish): GitHub's own cron never fired for this repository, so it is not used.
+# A failed Kaggle run makes this workflow fail, so GitHub e-mails the owner.
+name: collect-and-status
+
+on:
+  push:
+    branches: [main]
+    paths: ["trigger/collect.txt"]   # editing this file refreshes the status at once
+  workflow_dispatch: {}
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write    # read the start runs and their notes; start colab-short.yml when Kaggle's queue is stuck
+  checks: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install kaggle==2.2.5 six==1.17.0 requests==2.34.2
+      - name: Collect today's Short and write STATUS.md
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          STATE_DIR: /tmp/state
+        run: python tools/collect.py

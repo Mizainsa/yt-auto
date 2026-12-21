@@ -1,0 +1,109 @@
+[
+ {
+  "premise": "Two young siblings try to sneakily steal a chocolate donut from the kitchen table, but get caught by their mother.",
+  "length_s": 39,
+  "lines": 5,
+  "words": 16,
+  "hook": "Two cute animated kids peek around a door frame, wide-eyed, whispering about chocolate, immediately engaging curiosity and empathy.",
+  "beats": [
+   {
+    "t": "00:00",
+    "shot": "medium",
+    "shown": "Two children peek through a slightly open door.",
+    "said": "Lulu, look! Chocolate!",
+    "purpose": "setup"
+   },
+   {
+    "t": "00:03",
+    "shot": "medium",
+    "shown": "The little sister smiles excitedly at the sight.",
+    "said": "I want some of it!",
+    "purpose": "desire"
+   },
+   {
+    "t": "00:05",
+    "shot": "insert",
+    "shown": "A glazed chocolate donut sits temptingly on a plate across the kitchen counter.",
+    "said": "-",
+    "purpose": "setup"
+   },
+   {
+    "t": "00:07",
+    "shot": "close-up",
+    "shown": "The brother thinks and whispers a stealthy plan into his sister's ear.",
+    "said": "-",
+    "purpose": "plan"
+   },
+   {
+    "t": "00:10",
+    "shot": "medium",
+    "shown": "The kids tiptoe quietly across the tiled kitchen floor.",
+    "said": "-",
+    "purpose": "tension"
+   },
+   {
+    "t": "00:14",
+    "shot": "medium",
+    "shown": "The boy climbs onto a chair and carefully reaches for the plate.",
+    "said": "-",
+    "purpose": "tension"
+   },
+   {
+    "t": "00:20",
+    "shot": "close-up",
+    "shown": "He lifts the plate, loses balance or drops it with a loud crash.",
+    "said": "-",
+    "purpose": "obstacle"
+   },
+   {
+    "t": "00:23",
+    "shot": "medium",
+    "shown": "Mother washing dishes stops, turns around, and stands with hands on hips, looking stern.",
+    "said": "What is this? What are you doing here?",
+    "purpose": "caught"
+   },
+   {
+    "t": "00:28",
+    "shot": "close-up",
+    "shown": "The children look crestfallen and terrified of punishment.",
+    "said": "-",
+    "purpose": "caught"
+   },
+   {
+    "t": "00:32",
+    "shot": "close-up",
+    "shown": "Mother's strict expression softens into a warm smile as she reaches into her apron pocket.",
+    "said": "-",
+    "purpose": "turn"
+   },
+   {
+    "t": "00:34",
+    "shot": "insert",
+    "shown": "Mother pulls out a fresh chocolate donut.",
+    "said": "Don't worry, I have another one.",
+    "purpose": "turn"
+   },
+   {
+    "t": "00:36",
+    "shot": "medium",
+    "shown": "Mother presents the donut, and both kids jump and cheer with pure joy.",
+    "said": "-",
+    "purpose": "payoff"
+   }
+  ],
+  "visual_storytelling": "Extremely high: characters' expressive eye movements, exaggerated tiptoeing, nervous gasps, and physical comedy convey almost all emotional beats and plot progression with minimal dialogue.",
+  "turn": "Instead of punishing the children for sneaking and dropping the plate, the mother warmly reveals she kept a spare donut for them.",
+  "emotion": "Playful suspense shifting into heartwarming relief and joy.",
+  "pacing": "Moderate and rhythmic: slow, suspenseful creeping cuts that accelerate to a sudden clumsy climax, followed by a dramatic pause and a fast, joyful resolution.",
+  "why_it_works": "The relatable childhood temptation of sneaking treats creates instant empathy and light suspense. The escalation of stealth followed by an accidental failure raises genuine tension about getting into trouble. Subverting the anticipated scolding with motherly love and generosity delivers a deeply satisfying and wholesome emotional payoff.",
+  "recipe": [
+   "Introduce cute protagonists spotting a tempting forbidden target within the first 3 seconds.",
+   "Show a whispered covert plan followed by an exaggerated, suspenseful stealth attempt.",
+   "Trigger an unexpected clumsy accident that makes noise and alerts the authority figure.",
+   "Build tension by showing the authority figure looking stern while the culprits await punishment.",
+   "Subvert the fear by having the authority figure reveal a kind surprise that fulfills the original desire."
+  ],
+  "source": "https://www.facebook.com/share/v/1NAeN7qjj5/",
+  "views": 12000
+ }
+]

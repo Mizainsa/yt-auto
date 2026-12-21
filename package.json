@@ -1,0 +1,11 @@
+{
+  "name": "yt-auto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Character generator for the 3ashanKetha YouTube automation",
+  "dependencies": {
+    "@dicebear/collection": "9.4.3",
+    "@dicebear/core": "9.4.3"
+  }
+}

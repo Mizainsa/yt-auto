@@ -1,0 +1,46 @@
+# Starts one Short on Kaggle (GPU T4 x2). No laptop, no browser.
+# The two daily starts (14:07 and 20:07 Riyadh) come from the control page's Apps Script tick(), which calls
+# workflow_dispatch: GitHub's own cron never fired for this repository, so it is not used.
+# Secrets (repo Settings > Secrets and variables > Actions): KAGGLE_API_TOKEN, GEMINI_API_KEY,
+# optional backups GEMINI_API_KEY_2 and GEMINI_API_KEY_3 (each from a different Google project).
+name: daily-short
+
+on:
+  push:
+    branches: [main]
+    paths: ["trigger/run.txt"]   # editing this file starts a run at once
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Story track for this one run (empty = the normal rotation)"
+        required: false
+        default: ""
+
+concurrency:
+  group: daily-short
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write    # a slot goes to colab-short.yml when Kaggle is still busy
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Kaggle CLI
+        run: pip install kaggle==2.2.5 six==1.17.0   # kaggle 2.2.5 imports six without declaring it
+      - name: Start today's Short on Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          TRACK: ${{ inputs.track }}
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/kaggle_run.py

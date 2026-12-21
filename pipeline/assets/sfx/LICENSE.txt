@@ -1,0 +1,8 @@
+Sound effects in this folder come from the Sonic Pi sample library
+(https://github.com/sonic-pi-net/sonic-pi/tree/main/etc/samples). The library's README says these samples come
+from freesound.org and are placed in the public domain under Creative Commons 0
+(http://creativecommons.org/publicdomain/zero/1.0/). They were trimmed, faded and loudness-normalised here.
+
+boom.wav     misc_cineboom.flac   (shock or reveal)
+ding.wav     perc_bell.flac       (an idea or a plan)
+scratch.wav  vinyl_scratch.flac   (start of the "fail" sound, before the sad trombone made in short.py)

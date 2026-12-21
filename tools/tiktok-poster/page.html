@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ناشر تيك توك</title>
+<link rel="icon" href="/icon.ico">
+<style>
+:root{--bg:#f4f1fb;--card:#fff;--ink:#1f1633;--muted:#6f6787;--line:#e7e2f3;--brand:#4b2a9a;--brand2:#6b45c8;
+--gold:#ffcd3c;--zuzu:#e8742c;--ok:#1f9d63;--warn:#c77700;--bad:#c62f3b;--r:16px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Tahoma,Arial,sans-serif}
+body{padding:18px 16px 28px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+header img{width:46px;height:46px;border-radius:50%;box-shadow:0 2px 8px #4b2a9a33}
+header h1{margin:0;font-size:21px;letter-spacing:.2px}
+header p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;
+box-shadow:0 1px 2px #1f163308}
+.power{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.power b{font-size:17px}
+.state{color:var(--muted);font-size:13px;margin-top:2px}
+.switch{position:relative;width:64px;height:36px;border-radius:999px;border:0;background:#cfc8e0;cursor:pointer;
+transition:background .2s;flex:none}
+.switch::after{content:"";position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:#fff;
+box-shadow:0 1px 3px #0003;transition:right .2s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{right:32px}
+.switch:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;border:0;border-radius:12px;padding:11px 12px;font:600 14px "Segoe UI",Tahoma,sans-serif;cursor:pointer;
+background:var(--brand);color:#fff;transition:filter .15s}
+.btn:hover{filter:brightness(1.1)}
+.btn.alt{background:#efeaf9;color:var(--brand)}
+.btn:disabled{opacity:.55;cursor:default}
+.result{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f7f5fc;font-size:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-left:6px;vertical-align:1px}
+.dot.on{background:var(--ok)} .dot.busy{background:var(--gold);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.alert{border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:none}
+.alert.show{display:block}
+.alert.bad{background:#fdecee;color:var(--bad);border:1px solid #f5c6cb}
+.alert.warn{background:#fff6e0;color:var(--warn);border:1px solid #f3dca2}
+h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+h2 small{color:var(--muted);font-weight:400}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.chip{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;color:#fff;background:var(--brand2);
+margin-top:2px}
+.chip.z{background:var(--zuzu)}
+.t{flex:1;min-width:0}
+.t div{overflow:hidden;text-overflow:ellipsis}
+.t small{color:var(--muted);display:block;font-size:12px}
+.t .err{color:var(--bad)}
+a{color:var(--brand2);font-weight:600;text-decoration:none;flex:none;font-size:13px;margin-top:2px}
+a:hover{text-decoration:underline}
+.mini{border:0;background:none;color:var(--brand2);font:600 13px "Segoe UI",Tahoma,sans-serif;cursor:pointer;padding:0}
+.empty{color:var(--muted);font-size:14px;padding:4px 0}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <img src="/icon.ico" alt="">
+  <div>
+    <h1>ناشر تيك توك</h1>
+    <p>ينشر فيديوهات رانكد وزوزو وكيكي على حساب rankedksa@</p>
+  </div>
+</header>
+
+<div id="login" class="alert bad">تيك توك يحتاج دخول. اضغط «دخول تيك توك» وادخل حسابك في النافذة اللي تفتح.</div>
+<div id="human" class="alert warn">تيك توك طلب تحقق. اضغط «دخول تيك توك» وكمّل التحقق في النافذة اللي تفتح.</div>
+<div id="probs" class="alert warn"></div>
+
+<section class="card">
+  <div class="power">
+    <div>
+      <b id="powerText">النشر التلقائي</b>
+      <div class="state" id="runState"></div>
+    </div>
+    <button id="switch" class="switch" role="switch" aria-checked="false" aria-label="تشغيل أو إيقاف النشر التلقائي"></button>
+  </div>
+  <div class="result" id="result">…</div>
+  <div class="row">
+    <button class="btn" id="runNow">انشر الحين</button>
+    <button class="btn alt" id="loginBtn">دخول تيك توك</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>بالانتظار <small id="qCount"></small></h2>
+  <ul id="queue"></ul>
+</section>
+
+<section class="card">
+  <h2>آخر المنشور في تيك توك</h2>
+  <ul id="posted"></ul>
+</section>
+
+<footer>يشيّك كل نص ساعة ما دام اللابتوب شغّال، وينشر فيديو واحد كل مرة.<br><span id="test"></span></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let busy = false;
+
+function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function when(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  if(isNaN(d)) return esc(iso);
+  return d.toLocaleString('ar-SA-u-nu-latn', {timeZone:'Asia/Riyadh', weekday:'short', hour:'numeric', minute:'2-digit', day:'numeric', month:'numeric'});
+}
+function chip(ch){return `<span class="chip ${ch === 'زوزو وكيكي' ? 'z' : ''}">${esc(ch)}</span>`;}
+
+async function api(path, body){
+  const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', headers:{'Content-Type':'application/json'},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  return r.json();
+}
+
+function render(s){
+  const on = !!s.enabled;
+  $('switch').setAttribute('aria-checked', String(on));
+  $('powerText').textContent = on ? 'النشر التلقائي شغّال' : 'النشر التلقائي موقّف';
+  $('runState').innerHTML = s.running ? '<span class="dot busy"></span>ينشر الحين…'
+    : `<span class="dot ${on ? 'on' : ''}"></span>آخر تشييك: ${esc(s.last_run || 'ما شيّك للحين')}`;
+  $('result').textContent = s.error ? 'خطأ في قراءة الحالة: ' + s.error : (s.last_result || 'ما فيه نتيجة للحين');
+  $('runNow').disabled = !!s.running;
+  $('login').classList.toggle('show', s.logged_in === false);
+  $('human').classList.toggle('show', !!s.needs_human && s.logged_in !== false);
+  const probs = s.problems || [];
+  $('probs').innerHTML = probs.map(esc).join('<br>');
+  $('probs').classList.toggle('show', probs.length > 0);
+
+  const q = s.queue || [], stuck = s.stuck || [];
+  $('qCount').textContent = q.length + stuck.length ? `(${q.length + stuck.length})` : '';
+  $('queue').innerHTML = (q.length + stuck.length) ? q.map(i =>
+      `<li>${chip(i.channel)}<div class="t"><div>${esc(i.title)}</div><small>نزل في يوتيوب ${when(i.published)}</small></div></li>`).join('')
+    + stuck.map(i => `<li>${chip(i.channel)}<div class="t"><div>${esc(i.title)}</div><small class="err">تعذّر 3 مرات: ${esc(i.error)}</small></div>
+      <button class="mini" data-retry="${esc(i.key)}">أعد المحاولة</button></li>`).join('')
+    : '<li class="empty">ما فيه فيديو بالانتظار. أول ما ينزل فيديو جديد في يوتيوب يطلع هنا.</li>';
+
+  const p = s.posted || [];
+  $('posted').innerHTML = p.length ? p.map(i =>
+      `<li>${chip(i.channel)}<div class="t"><div>${esc(i.title)}</div><small>${esc(i.at)}</small></div>
+      ${/^https:\/\/www\.tiktok\.com\//.test(i.link || '') ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">افتح</a>` : ''}</li>`).join('')
+    : '<li class="empty">ما انتشر شي بالأداة للحين.</li>';
+
+  const t = s.last_test;
+  $('test').textContent = t ? (t.ok ? `آخر تجربة كاملة نجحت ${t.at}` : `آخر تجربة فشلت ${t.at}: ${t.error}`) : '';
+}
+
+async function refresh(fresh){
+  if(busy) return;
+  try { render(await api('/api/status' + (fresh ? '?fresh=1' : ''))); }
+  catch(e){ $('result').textContent = 'البرنامج ما يرد: ' + e.message; }
+}
+
+$('switch').addEventListener('click', async () => { busy = true; try { await api('/api/toggle', {}); } finally { busy = false; } refresh(); });
+$('runNow').addEventListener('click', async () => { $('runNow').disabled = true; await api('/api/run', {}); setTimeout(() => refresh(), 1500); });
+$('loginBtn').addEventListener('click', async () => { await api('/api/login', {}); $('result').textContent = 'انفتحت نافذة تيك توك: ادخل حسابك فيها.'; });
+$('queue').addEventListener('click', async e => {
+  const k = e.target.getAttribute('data-retry');
+  if(k){ await api('/api/retry', {key:k}); refresh(true); }
+});
+refresh(true);
+setInterval(() => refresh(), 8000);
+</script>
+</body>
+</html>

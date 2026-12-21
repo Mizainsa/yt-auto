@@ -1,0 +1,61 @@
+# Backup engine: one Short on a free Google Colab T4, started by tools/collect.py or tools/kaggle_run.py when
+# Kaggle's queue is stuck. A free Colab machine is taken back after about ten minutes without a connected client,
+# so this job stays connected for the whole run (about 45 minutes), then uploads the files as an artifact that
+# tools/collect.py turns into the day's video, and refreshes the status at once.
+name: colab-short
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Story track for this one run (empty = the normal rotation)"
+        required: false
+        default: ""
+
+concurrency:
+  group: colab-short
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write    # start collect.yml when the video is ready
+
+jobs:
+  colab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q kaggle==2.2.5 six==1.17.0 google-colab-cli==0.8.1
+      - name: Colab sign-in (the channel's Google account, from the private Kaggle dataset)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/colab_adc.json"
+          kaggle datasets download wondervault/ranked-colab-key -p "$RUNNER_TEMP/ck" --unzip -q >/dev/null 2>&1
+          cp "$RUNNER_TEMP/ck/colab_adc.json" "$f" && rm -rf "$RUNNER_TEMP/ck" && chmod 600 "$f"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$f" >> "$GITHUB_ENV"
+      - name: Make the Short on Colab (stays connected until it is done)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          TRACK: ${{ inputs.track }}
+          COLAB_OUT: ${{ runner.temp }}/colab_out
+        run: python tools/colab_run.py run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colab-short-${{ github.run_id }}
+          path: ${{ runner.temp }}/colab_out
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Refresh the status now
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/collect.yml/dispatches" -f ref=main || true

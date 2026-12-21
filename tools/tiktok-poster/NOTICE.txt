@@ -1,0 +1,7 @@
+ناشر تيك توك — TikTok poster for «رانكد» and «زوزو وكيكي».
+
+The TikTok Studio upload steps in poster.py follow the TikTok uploader of social-auto-upload:
+https://github.com/dreammis/social-auto-upload  (MIT License, Copyright (c) dreammis)
+
+Open-source packages used: Playwright (Apache-2.0), yt-dlp (Unlicense), requests (Apache-2.0),
+imageio-ffmpeg (BSD-2-Clause, bundles FFmpeg), deno (MIT).

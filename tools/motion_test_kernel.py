@@ -8,12 +8,16 @@ import base64, gc, io, json, os, subprocess, sys, time, traceback
 T0 = time.time()
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "diffusers", "transformers", "accelerate", "ftfy",
-                "gguf", "peft", "imageio", "imageio-ffmpeg"], check=False)
+                "gguf", "peft", "imageio", "imageio-ffmpeg", "spandrel"], check=False)
 import numpy as np
 import torch
 from PIL import Image
 OUT = "/kaggle/working"
-TRIES = [(1280, 720, 81), (1280, 720, 49), (1024, 576, 81)]      # height, width, frames
+# run 50890400572: 720x1280x81 on a T4 took ~18 min a step (72 min a 5 s clip) and the machine ran out of memory at
+# the last step, so the clip is made at 480x832 and Real-ESRGAN (animevideov3, on the second card) brings it to
+# 1080x1920
+TRIES = [(832, 480, 81), (832, 480, 49)]      # height, width, frames
+UPSCALER = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth"
 state = {"clips": {}, "failed": {}, "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none"}
 
 
@@ -76,7 +80,34 @@ try:
         p.vae.enable_tiling()
         return p
 
-    for quant, offload in (("Q4_K_M", "group"), ("Q3_K_M", "model")):
+    def upscale(frames, path):
+        """frames (F, H, W, 3) in 0..1 -> a 1080x1920 16 fps clip: Real-ESRGAN x4 on cuda:1, then a lanczos resize
+        and a centre crop to 9:16."""
+        import urllib.request
+        import imageio
+        import spandrel
+        w = "/kaggle/tmp/realesr-animevideov3.pth"
+        os.makedirs("/kaggle/tmp", exist_ok=True)
+        if not os.path.exists(w):
+            urllib.request.urlretrieve(UPSCALER, w)
+        net = spandrel.ModelLoader().load_from_file(w).model.eval().half().to("cuda:1")
+        writer = imageio.get_writer(path, fps=16, codec="libx264", quality=9, macro_block_size=8,
+                                    pixelformat="yuv420p")
+        with torch.no_grad():
+            for k in range(0, len(frames), 4):
+                x = torch.from_numpy(np.ascontiguousarray(frames[k:k + 4])).permute(0, 3, 1, 2).half().to("cuda:1")
+                y = net(x).clamp(0, 1).permute(0, 2, 3, 1).float().cpu().numpy()
+                for f in y:
+                    im = Image.fromarray((f * 255).round().astype(np.uint8))
+                    s = 1920 / im.height
+                    im = im.resize((round(im.width * s), 1920), Image.LANCZOS)
+                    left = (im.width - 1080) // 2
+                    writer.append_data(np.asarray(im.crop((left, 0, left + 1080, 1920))))
+        writer.close()
+        del net
+        torch.cuda.empty_cache()
+
+    for quant, offload in (("Q4_K_M", "model"),):
         if len(state["clips"]) == len(JOBS) or time.time() - T0 > BUDGET:
             break
         tag = f"{quant}/{offload}"
@@ -110,6 +141,12 @@ try:
                     if np.isnan(out).any() or float(np.nanmean(out)) < 0.05:
                         raise RuntimeError("blank or broken frames")
                     export_to_video(out, os.path.join(OUT, f"clip_{i:02d}.mp4"), fps=16)
+                    tu = time.time()
+                    try:
+                        upscale(out, os.path.join(OUT, f"up_{i:02d}.mp4"))
+                        state.setdefault("upscaled_s", {})[str(i)] = round(time.time() - tu)
+                    except Exception:
+                        state["failed"][f"upscale {i}"] = traceback.format_exc()[-700:]
                     state["clips"][str(i)] = {"size": f"{wid}x{hgt}", "frames": frames, "how": tag,
                                               "secs": round(time.time() - t),
                                               "peak_gb": round(torch.cuda.max_memory_allocated(0) / 2**30, 1)}

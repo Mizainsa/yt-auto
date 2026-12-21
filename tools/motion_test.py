@@ -86,9 +86,12 @@ def main():
     if os.path.exists(done):
         log("done.json: " + open(done).read()[:3000])
     for name in sorted(os.listdir(raw)):
-        if not name.startswith("clip_") or not name.endswith(".mp4"):
+        if not name.startswith(("clip_", "up_")) or not name.endswith(".mp4"):
             continue
-        src, dst = os.path.join(raw, name), os.path.join(OUT, name.replace("clip_", "final_"))
+        if name.startswith("clip_") and os.path.exists(os.path.join(raw, name.replace("clip_", "up_"))):
+            continue                                   # the upscaled clip is finished instead of the raw one
+        src = os.path.join(raw, name)
+        dst = os.path.join(OUT, "final_" + name.split("_", 1)[1])
         vf = ("minterpolate=fps=32:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
               "scale=1080:1920:flags=lanczos,format=yuv420p")
         r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vf", vf, "-c:v", "libx264", "-preset", "slow",

@@ -1,0 +1,18 @@
+{
+  "name": "ashan-keda-captions",
+  "private": true,
+  "description": "Animated Arabic captions for the عشان كذا Shorts, rendered by Remotion as a transparent layer",
+  "scripts": {
+    "fonts": "node -e \"const fs=require('fs');fs.mkdirSync('public',{recursive:true});fs.copyFileSync('node_modules/@fontsource/tajawal/files/tajawal-arabic-800-normal.woff2','public/tajawal-arabic-800.woff2');fs.copyFileSync('node_modules/@fontsource/tajawal/files/tajawal-latin-800-normal.woff2','public/tajawal-latin-800.woff2')\"",
+    "render": "remotion render src/index.ts Captions"
+  },
+  "dependencies": {
+    "@fontsource/tajawal": "5.3.1",
+    "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
+    "@remotion/layout-utils": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  }
+}

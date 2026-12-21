@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack pipeline/*.py, its sounds, emoji, portraits, face model and caption font into one self-contained Kaggle notebook cell
+"""Pack pipeline/*.py and the Remotion captions project into one self-contained Kaggle notebook cell
 (dist/ashan_keda_daily.ipynb).
 
 tools/kaggle_run.py pushes it to the Kaggle notebook "ashan-keda-shorts" (GPU T4 x2, internet on) with the
@@ -18,31 +18,25 @@ import subprocess
 import tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ["short.py", "brain.py", "ideas.py", "run_daily.py", "guard.py", "calendar_sa.py", "talking.py",
-         "assets/fonts/Lalezar-Regular.ttf", "assets/fonts/OFL.txt",
+FILES = ["short.py", "brain.py", "ideas.py", "run_daily.py", "guard.py", "calendar_sa.py",
          "assets/sfx/boom.wav", "assets/sfx/ding.wav", "assets/sfx/scratch.wav", "assets/sfx/LICENSE.txt",
          "assets/emoji/laugh.png", "assets/emoji/shock.png", "assets/emoji/cry.png", "assets/emoji/skull.png",
-         "assets/emoji/smirk.png", "assets/emoji/flushed.png", "assets/emoji/LICENSE.txt",
-         "assets/cast/S.png", "assets/cast/N.png", "assets/cast/M.png", "assets/cast/D.png", "assets/cast/B.png"]
+         "assets/emoji/smirk.png", "assets/emoji/flushed.png", "assets/emoji/LICENSE.txt"]
 PIP = ("diffusers==0.43.0 peft==0.22.0 bitsandbytes==0.51.0 faster-whisper==1.2.1 spylls==0.1.7 uv "
        "hijridate==2.5.0 trendspy==0.1.6")
 
 
-# From the repository root: the story libraries, their picker and the permanent episode history. They land beside
-# the pipeline files, where ideas.library_seed() and ideas.history_path() look for them; a missing one is skipped
-# (then the library series use the normal story ideas).
-ROOT_FILES = ["story_library.py", "library/world.jsonl.gz", "library/legend.jsonl.gz", "library/arab.jsonl.gz",
-              "library/make.jsonl.gz", "data/history.jsonl"]
+CAPTIONS = ["captions/package.json", "captions/package-lock.json", "captions/tsconfig.json",
+            "captions/src/index.ts", "captions/src/Root.tsx", "captions/src/Captions.tsx"]
 
 
 def pack():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for path, name in [(os.path.join(ROOT, "pipeline", f), f) for f in FILES] + \
-                          [(os.path.join(ROOT, f), f) for f in ROOT_FILES if os.path.exists(os.path.join(ROOT, f))]:
-            info = tar.gettarinfo(path, arcname=name)
+        for f in FILES + CAPTIONS:
+            info = tar.gettarinfo(os.path.join(ROOT, "pipeline", f), arcname=f)
             info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
-            with open(path, "rb") as fh:
+            with open(os.path.join(ROOT, "pipeline", f), "rb") as fh:
                 tar.addfile(info, fh)
     return buf.getvalue()
 
@@ -125,7 +119,7 @@ def colab_job(track=""):
         "os.remove('/content/job_cfg.json')\n"
         "keys = [k for k in cfg['keys'] if k]\n"
         "os.environ.update(GEMINI_API_KEY=keys[0], GEMINI_API_KEYS=','.join(keys), WORK_DIR='/content/tmp',\n"
-        "                  OUT_DIR=OUT, PYTHONUNBUFFERED='1')\n"
+        "                  OUT_DIR=OUT, NODE_DIR='/content/tmp/node', PYTHONUNBUFFERED='1')\n"
         f"track = cfg.get('track') or {json.dumps(track, ensure_ascii=False)}\n"
         "if track:\n"
         "    os.environ['TRACK'] = track\n"

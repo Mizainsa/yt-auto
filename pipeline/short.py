@@ -7,12 +7,9 @@ Stages (each one skips work whose output already exists, so a crashed run resume
   voice   Saudi-dialect TTS with commercial licences only. Candidates are tested on three
           lines, scored by Whisper character error rate (pronunciation), the best one voices
           every line. NAMAA-Saudi-TTS (MIT, Chatterbox) and Fasee7-Najdi (Apache-2.0, VoxCPM2+LoRA).
-  align   exact start and end of every script word inside its line's voice (Arabic wav2vec2 forced alignment,
-          pipeline/talking.py).
-  render  the speaker's mouth talks with the voice (closed and open mouths drawn by Qwen-Image-Edit, only the mouth
-          spot kept: doodle_mouths and pipeline/talking.py), per-scene clips
-          with varied camera motion, karaoke captions (the whole sentence in white, each word takes the speaker's
-          colour the moment it is spoken), loudness-normalised audio, one final mp4.
+  align   Whisper word timestamps for every line, mapped onto the script words.
+  render  per-scene clips with varied camera motion, word-by-word pop-in captions synced to
+          the voice (current word highlighted), loudness-normalised audio, one final mp4.
 
     python short.py images-bg      # start the GPU0 image worker in the background
     python short.py voice          # voice test + all lines (GPU1)
@@ -35,90 +32,82 @@ RUN = os.environ.get("RUN_DIR", "/kaggle/working/run")
 VENVS = os.environ.get("VENV_DIR", "/tmp/venvs")
 MODEL = "Tongyi-MAI/Z-Image-Turbo"
 W, H, FPS = 1080, 1920, 30
-# Pictures are drawn close to the video size (2026-12-19): at 576x1024 they were stretched about 1.9 times to
-# 1080x1920 and looked soft on the phone; 1024x1792 is stretched only about 1.07 times.
-IMG_W, IMG_H = 1024, 1792
+IMG_W, IMG_H = 1024, 1792      # sharper pictures (owner, 2026-12-19: was 640x1136 stretched to 1080x1920)
 GAP = 0.22                    # silence after each line, seconds
-IMG_TRIES = 3                 # pictures drawn per scene at most until the speaker's face is found (so his mouth talks)
+CAP_Y = 260                   # top of the caption block (name tag + words) on the 1080x1920 frame: a band in the
+                              # upper part, above the characters' heads and below the Shorts top icons
+HEAD_MIN = 0.40               # the white face of a character must start below this share of the picture height
+                              # (its cap or hijab then stays under the caption band)
+IMG_TRIES = 3                 # pictures drawn per scene at most until the caption band is clear
+CAP_MAX_W = 820               # keep clear of the Shorts side buttons
+CAPTIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "captions")   # Remotion project
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")   # free sounds (CC0) and 3D emoji (MIT)
-FONTS_DIR = os.path.join(ASSETS, "fonts")     # Lalezar-Regular.ttf (google/fonts, OFL) for the karaoke captions
-TALK = os.environ.get("TALK", "1") != "0"     # the speaker's mouth moves with the voice (pipeline/talking.py)
-PUNCH = os.environ.get("PUNCH", "1") != "0"   # punch-in zoom, shake and a 3D emoji on the punchline
+PUNCH = os.environ.get("PUNCH", "0") != "0"   # punch-in zoom, shake and a 3D emoji on the punchline
 EMOJI_FOR = {"boom": "shock", "fail": "skull", "ding": "smirk", "dun": "flushed"}   # by the punchline's sound
 # Pictures are RGB: convert them to video with the HD (BT.709) colour matrix and say so in the file, or YouTube
 # reads the colours with the wrong matrix and they shift.
 TO_709 = "scale=out_color_matrix=bt709:out_range=tv"
 COLOR_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
-# Every character wears ONE fixed clothes colour that nobody else in the video wears (the owner's choice on
-# 2026-12-19): it tells the characters apart in the pictures and is the speaker's caption colour ("hex"); "words":
-# how the picture prompts name the colour.
-PALETTE = {
-    "blue": {"hex": "#2EC5FF", "words": "bright royal blue"},
-    "pink": {"hex": "#FF5FB2", "words": "bright hot pink"},
-    "purple": {"hex": "#B57BFF", "words": "bright purple"},
-    "green": {"hex": "#4ADE80", "words": "bright green"},
-    "red": {"hex": "#FF6B6B", "words": "bright red"},
-    "yellow": {"hex": "#FFE23D", "words": "bright yellow"},
-}
-FAMILY_COLOURS = {"سلطان": "blue", "نوف": "pink", "الأم": "purple", "الأب": "red", "الأخ الصغير": "green"}
-FAMILY_KEYS = {"سلطان": "S", "نوف": "N", "الأم": "M", "الأب": "D", "الأخ الصغير": "B"}
-NARRATOR_COLOUR = "#FFD500"
+NODE_DIR = os.environ.get("NODE_DIR", "/kaggle/tmp/node")
+SPEAKER_COLOURS = {"سلطان": "#2EC5FF", "نوف": "#FF5FB2", "الأم": "#B57BFF", "الأب": "#FF4D4D",
+                   "الأخ الصغير": "#4ADE80"}   # the colour each one wears
 TEST_LINES = (0, 4, 7)        # scenes used to compare voices
 MAX_SIZE = 7_300_000          # final file size cap, bytes
 
-# Look chosen by the owner on 2026-12-21 («شخصيات لها شكل مميز من الفيديوهات الأولى... طور الشخصيات 60%»): the
-# white doodle characters of the channel's first Shorts (its best: 37K views), developed into a modern cartoon
-# family where every member has his own body shape, eyes and signature outfit (portraits in assets/cast, drawn by
-# Z-Image with tools/channel_art.py on branch art). Every scene is drawn by Z-Image from words alone: probe run
-# 50730663326 drew all five members like their portraits in 20 s a scene (likeness 0.86-0.91), where the
-# Qwen-Image-Edit face pass took 300-550 s a scene and drew characters twice (test run 50720059953).
-# Positive words only: Z-Image has no negative prompt, and «no red nose» in the words DREW red clown noses on
-# everyone (slot run 50654614901, 2026-12-20; the critic: «red noses that look like clown makeup»).
+# Look chosen by the owner on 2026-12-14: the colourful doodle cartoon (white round characters in bright real places).
 STYLE_PREFIX = ("cute 2D cartoon illustration in the channel's own clean doodle style: soft white round body and face "
                 "with thick clean black outlines, simple expressive face with dot or round eyes and a big mouth, flat "
                 "soft colours, clean vector illustration, modern animated-series look")
-# Framing for talking mouths and bottom captions: clear faces turned toward the viewer in the upper half, a calm
-# bottom quarter for the captions, and nobody else in a main character's colour.
-FRAMING = ("vertical frame, medium shot, every main character's face is clear, large and turned toward the viewer in "
-           "the upper half of the frame, the bottom quarter of the frame is calm floor or furniture")
-STYLE = ("set exactly in the place this scene names (home, car, street, school or shop) drawn as a cozy colourful "
-         "cartoon Saudi place in the same clean style with soft pastel colours, warm storytelling mood, " + FRAMING + ", no text, "
-         "no letters, no speech bubbles, no logos, no watermark, no real video game characters")
-STORY_STYLE = ("set in the real place and era of the story, drawn as a colourful cartoon place in the same clean "
-               "style with rich period details, playful dramatic mood, " +
-               FRAMING + ", no text, no letters, no numbers, no speech bubbles, no logos, no watermark")
-# A story character's portrait, drawn once per video from the writer's look and then sent with every scene.
-PORTRAIT = ("{look}, alone, full body from head to feet, standing, facing the viewer, friendly natural expression, "
-            "plain flat soft pastel mint background, " + STYLE_PREFIX + ", no text, no letters, no logos")
-CAST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "cast")
-# The family's portraits (assets/cast), drawn on 2026-12-21 (tools/channel_art.py, branch art), each in his own
-# colour (FAMILY_COLOURS).
-FAMILY_REFS = {"S": "S.png", "N": "N.png", "M": "M.png", "D": "D.png", "B": "B.png"}
-FAMILY_NAMES = {"S": "Sultan", "N": "Nouf", "M": "the mother", "D": "the father", "B": "the little brother"}
-# Agent 5, the continuity keeper: the identity card of each family member goes into EVERY scene prompt next to his
-# reference picture, so his body shape, eyes and outfit never change.
-FAMILY_IDS = {
-    "S": "a tall thin bean-shaped white cartoon teenage boy with sleepy half-closed eyes, a bright blue baseball cap "
-         "worn backwards, a black gaming headset and a bright blue hoodie",
-    "N": "a short round-bodied white cartoon teenage girl with big sparkly eyes, a bright pink hijab and a pink "
-         "dress with little white stars",
-    "M": "a soft pear-shaped white cartoon woman with almond eyes and long eyelashes, a bright purple hijab and a long "
-         "black abaya with a purple trim",
-    "D": "a tall wide rectangle-shaped white cartoon man with a big round belly, thick black eyebrows, small round "
-         "glasses and a neat black moustache, a white thobe and a red-and-white checkered shemagh with a black agal",
-    "B": "a tiny egg-shaped white cartoon boy about 7 with huge round eyes, one tuft of black hair sticking up, a "
-         "bright green t-shirt and red shorts",
-}
+STYLE = ("set in a colourful detailed real-world Saudi home place drawn in soft bright illustration, vivid "
+         "colours, warm dramatic storytelling mood, vertical frame, the characters stand in the middle and lower part of the "
+         "frame with their heads well below the upper third, the upper third is calm plain background wall with no "
+         "faces and nothing important, faces away from the right edge and the bottom fifth, no text, no letters, no "
+         "speech bubbles, no logos, no watermark, no real video game characters")
+
+# Story Shorts (owner, 2026-12-19): the same doodle characters, dressed for their role and era, in the story's place.
+STORY_STYLE_PREFIX = (STYLE_PREFIX + ", every character, kings, old men, grandmothers and every guest or person in the "
+                      "background crowd too, is a plain white round "
+                      "doodle with only two black dot eyes and a mouth: no human faces, no beards, no moustaches, no "
+                      "hair, no skin, each wears the clothes and headwear of his role, place and era")
+_HUMAN = re.compile(r"^\s*(an?\s+)?((old|young|elderly|little|small|tall|short|fat|thin|middle-aged)\s+)*"
+                    r"(man|woman|boy|girl|person|lady|gentleman)\b\s*", re.I)
+_FACE = re.compile(r"\s*\b(with|and|has|having)\s+(a\s+)?((long|short|thick|thin|white|grey|gray|black|brown|"
+                   r"curly|neat|bushy|big|small|trimmed|pointed|braided)\s+)*(beard|moustache|mustache|hair|"
+                   r"eyebrows|wrinkles|skin|face)\b|\s*\b(bearded|bald|wrinkled|grey-haired|gray-haired|"
+                   r"white-haired|dark-skinned|light-skinned)\b", re.I)
+
+
+def doodle(look):
+    """A story character's look as the channel's white doodle: the writer's clothes and items, never a human face."""
+    rest = _FACE.sub("", _HUMAN.sub("", str(look))).strip(" ,.;")
+    rest = re.sub(r"^(a|an)\s+(plain\s+)?white\s+(round\s+)?doodle\s+character\s*", "", rest, flags=re.I).strip(" ,.;")
+    rest = re.sub(r"\s*,(\s*,)+", ",", re.sub(r"^and\s+", "with ", rest, flags=re.I))
+    if rest and not re.match(r"^(wearing|in|with|dressed|holding|carrying)\b", rest, re.I):
+        rest = "dressed as " + rest
+    return ("a plain white round doodle character with two black dot eyes and a mouth, no human face, no beard, "
+            "no hair" + (", " + rest if rest else ""))
+STORY_STYLE = ("set in the real place and era of the story drawn in soft bright storybook illustration with rich "
+               "period details, vivid colours, dramatic storytelling mood, vertical frame, the characters stand in the "
+               "middle and lower part of the frame with their heads well below the upper third, the upper third is "
+               "calm plain background with no faces and nothing important, faces away from the right edge and the "
+               "bottom fifth, no text, no letters, no numbers, no speech bubbles, no logos, no watermark")
 NARRATOR = "الراوي"
 
 PLAN = {
     "title": "سلطان ضد نوف في السيزون الجديد",
     "chars": {
-        "S": "Sultan, " + FAMILY_IDS["S"],
-        "N": "Nouf, " + FAMILY_IDS["N"],
-        "M": "the mother, " + FAMILY_IDS["M"],
-        "D": "the father, " + FAMILY_IDS["D"],
-        "B": "the little brother, " + FAMILY_IDS["B"],
+        # the five family members drawn with a body shape of their own (owner, 2026-12-21: «طور الشخصيات 60%»)
+        "S": "Sultan, a tall thin bean-shaped white cartoon teenage boy with sleepy half-closed eyes, a bright blue "
+             "baseball cap worn backwards, a black gaming headset and a bright blue hoodie",
+        "N": "Nouf, a short round-bodied white cartoon teenage girl with big sparkly eyes, a bright pink hijab and a "
+             "pink dress with little white stars",
+        "M": "the mother, a soft pear-shaped white cartoon woman with almond eyes and long eyelashes, a bright purple "
+             "hijab and a long black abaya with a purple trim",
+        "D": "the father, a tall wide rectangle-shaped white cartoon man with a big round belly, thick black eyebrows, "
+             "small round glasses and a neat black moustache, a white thobe and a red-and-white checkered shemagh "
+             "with a black agal",
+        "B": "the little brother, a tiny egg-shaped white cartoon boy about 7 with huge round eyes, one tuft of black "
+             "hair sticking up, a bright green t-shirt and red shorts",
     },
     "scenes": [
         {"speaker": "سلطان", "say": "نوف لا تقربين! أنا في آخر جولة رانكد!",
@@ -164,65 +153,17 @@ def load_plan():
 MONEY = re.compile(r"\b(money|cash|banknotes?|bills?|notes|currency|dollars?|wallet full)\b", re.I)
 
 
-def ref_path(plan, key):
-    """The reference portrait of character `key` in this plan, or None."""
-    name = (plan.get("refs") or {}).get(key)
-    if not name:
-        return None
-    path = name if os.path.isabs(name) else os.path.join(CAST_DIR, name)
-    return path if os.path.exists(path) else None
-
-
-def scene_prompt(plan, scene, with_refs=False):
-    """(prompt, reference pictures) for one scene. With references, each character who has a portrait is named
-    by its picture number and keeps that face; without, every character is written out in words."""
+def scene_prompt(plan, scene):
     chars = plan.get("chars") or PLAN["chars"]
-    names = plan.get("names") or {}
-    keys = []
-    for k in re.findall(r"\{([A-Z])\}", scene["img"]):
-        if with_refs and k not in keys and ref_path(plan, k) and len(keys) < 4:
-            keys.append(k)
-
-    ids = plan.get("ids") or (FAMILY_IDS if not plan.get("story") else chars)
-
-    seen = set()
-
-    def who(m):
-        k = m.group(1)
-        if k in seen:          # test run 50734142266: a character written out twice was drawn two or three times
-            return names.get(k) or FAMILY_NAMES.get(k, "the same character")
-        seen.add(k)
-        if k in keys:
-            card = str(ids.get(k, "")).strip()
-            return (f"{names.get(k, 'the person')} (the person in image {keys.index(k) + 1}"
-                    + (f": {card}" if card else "") + ")")
-        return chars.get(k, k)
-    visual = re.sub(r"\{([A-Z])\}", who, scene["img"])
+    visual = re.sub(r"\{([A-Z])\}", lambda m: chars.get(m.group(1), m.group(1)), scene["img"])
     visual = re.sub(r"\b(US |american )?dollars?\b|\$", "Saudi riyals", visual, flags=re.I)
     if MONEY.search(visual):   # the image model draws dollars unless the riyal is spelled out
         visual += (", the money is Saudi riyal banknotes (green 100-riyal and purple 500-riyal notes with Arabic "
                    "calligraphy), no US dollars, no dollar signs")
     if plan.get("outfit"):                                    # the day's clothes (calendar_sa.outfit)
         visual += f", {plan['outfit']}"
-    drawn = set(re.findall(r"\{([A-Z])\}", scene["img"]))
-    if not plan.get("story") and "D" not in drawn:            # only the father has a moustache in the family
-        visual += ", every face in the picture is smooth and plain white"
-    who = visible_speaker(plan, scene)
-    if who:                # the shot is drawn with an open mouth; doodle_mouths draws it closed once more
-        k = speaker_key(plan, who)
-        visual += f", {names.get(k) or FAMILY_NAMES.get(k, who)} is talking with an open mouth"
-    if len(drawn) <= 2:    # test run 50712676886: «only the named...» still gave crowds of doodles and twins
-        visual += (", the whole picture shows exactly one character, alone in the place" if len(drawn) == 1 else
-                   ", the whole picture shows exactly two characters, side by side")
     extra = os.environ.get("EXTRA_PROMPT", "").strip()      # set by run_daily.py when it redraws broken scenes
-    lead = ""
-    if keys:
-        lead = ("A new scene with the people from the reference images (" +
-                ", ".join(f"image {i + 1} is {names.get(k, 'a character')}" for i, k in enumerate(keys)) +
-                "). Keep each character's body shape, size, face, eyes, headwear and clothes colours exactly as in "
-                "their reference image. ")
-    prompt = (lead + f"{STYLE_PREFIX}, {visual}, {plan.get('style', STYLE)}" + (f", {extra}" if extra else ""))
-    return prompt, [ref_path(plan, k) for k in keys]
+    return f"{plan.get('style_prefix', STYLE_PREFIX)}, {visual}, {plan.get('style', STYLE)}" + (f", {extra}" if extra else "")
 
 
 def seed_of(k, i):
@@ -274,54 +215,17 @@ def alive(pid):
 
 
 # ================================================================== images
-# ================================================================== talking (pipeline/talking.py)
-_TALK = []
-ALIGN_FALLBACKS = [0]
-
-
-def talk():
-    """pipeline/talking.py, or None when it cannot load on this machine (the video then goes on with still shots and
-    captions timed by word length)."""
-    if not _TALK:
-        try:
-            import talking
-            exact = talking.approx_words
-
-            def counted(*a, **k):          # align_words falls back to this: count it (it must stay 0)
-                ALIGN_FALLBACKS[0] += 1
-                return exact(*a, **k)
-            talking.approx_words = counted
-            _TALK.append(talking)
-        except Exception as e:  # noqa: BLE001
-            log(f"talking: not available here ({str(e)[:160]})")
-            _TALK.append(None)
-    return _TALK[0]
-
-
-def colours(plan):
-    """{speaker: palette colour}: the plan's own (stories), else the family's."""
-    return dict(plan.get("colors") or FAMILY_COLOURS)
-
-
-def speaker_key(plan, speaker):
-    keys = plan.get("speaker_keys") or FAMILY_KEYS
-    return keys.get(speaker)
-
-
-def visible_speaker(plan, scene):
-    """The scene's speaker when he is drawn in its picture (his placeholder is in the prompt and he has a colour),
-    else None (the narrator, or a voice from off screen): only then may a mouth move."""
-    who = scene.get("speaker")
-    key = speaker_key(plan, who)
-    if not who or who == NARRATOR or who not in colours(plan) or not key or "{" + key + "}" not in scene.get("img", ""):
-        return None
-    return who
-
-
-def speaker_found(im, plan, who):
-    """The doodle characters have no face a detector can find (2026-12-21): a speaker named in the scene is drawn,
-    and his mouth is found later by comparing the image model's closed and open drawings (doodle_mouths)."""
-    return bool(who)
+def face_top(im):
+    """Where the highest white character face starts, as a share of the picture height (1.0: none found).
+    The characters are plain white with black outlines; walls and props are coloured, so a row is part of a
+    face when more than a tenth of its middle is near-pure white."""
+    import numpy as np
+    a = np.asarray(im.convert("RGB")).astype(np.int16)
+    h, w, _ = a.shape
+    mid = a[:, int(w * 0.08):int(w * 0.92)]
+    white = (mid.min(axis=2) >= 238) & ((mid.max(axis=2) - mid.min(axis=2)) <= 12)
+    rows = np.nonzero(white.mean(axis=1) > 0.10)[0]
+    return float(rows[0]) / h if len(rows) else 1.0
 
 
 def worker(gpu):
@@ -343,7 +247,7 @@ def worker(gpu):
                                      device_map="cuda", low_cpu_mem_usage=True)
     te = ZImagePipeline.from_pretrained(MODEL, transformer=None, vae=None, text_encoder=tenc)
     embs = {i: [t.to(torch.bfloat16) for t in
-                te.encode_prompt(scene_prompt(plan, plan["scenes"][i])[0], device="cuda",
+                te.encode_prompt(scene_prompt(plan, plan["scenes"][i]), device="cuda",
                                  do_classifier_free_guidance=False)[0]] for i in todo}
     del te, tenc
     torch.cuda.empty_cache()
@@ -366,26 +270,25 @@ def worker(gpu):
         except FileExistsError:
             continue
         t = time.time()
-        who = visible_speaker(plan, plan["scenes"][i])
-        best, found = None, False
-        for k in range(IMG_TRIES if who else 1):   # redraw until the speaker's face is found (his mouth then talks)
+        best, best_top = None, -1.0
+        for k in range(IMG_TRIES):      # redraw while a head reaches the caption band; keep the lowest heads
             im = zp(prompt_embeds=embs[i], num_inference_steps=9, guidance_scale=0.0, width=IMG_W, height=IMG_H,
                     generator=torch.Generator("cpu").manual_seed(seed_of(k, i))).images[0]
             lo, hi = im.convert("L").getextrema()
             if hi - lo < 10:
                 continue
-            ok = speaker_found(im, plan, who)
-            if best is None or ok:
-                best, found = im, ok
-            if ok:
+            top = face_top(im)
+            if top > best_top:
+                best, best_top = im, top
+            if top >= HEAD_MIN:
                 break
         if best is None:
             raise RuntimeError(f"scene {i}: blank image")
         best.save(img_path(i) + ".tmp.png")
         os.replace(img_path(i) + ".tmp.png", img_path(i))
         os.remove(lock)
-        log(f"gpu{gpu}: scene {i} in {time.time() - t:.0f}s, {k + 1} draw(s), speaker "
-            f"{'found' if found else 'not found' if who else 'not drawn'}")
+        note = "" if best_top >= HEAD_MIN else f" (a head still reaches the caption band: face at {best_top:.2f})"
+        log(f"gpu{gpu}: scene {i} in {time.time() - t:.0f}s, {k + 1} draw(s), face at {best_top:.2f}{note}")
 
 
 # ------------------------------------------------------------------ images through free image services (no GPU)
@@ -394,18 +297,13 @@ def worker(gpu):
 # daily credit is used up or it stops answering. Keys: MODELSCOPE_TOKEN, CF_API_TOKEN, CF_ACCOUNT_ID.
 MS_API = "https://api-inference.modelscope.ai/v1"
 CF_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
-# Cloudflare counts each 512x512 tile (2026-12-19 price list: 26.05 neurons per output tile, 5.37 per input tile,
-# 10,000 free neurons a day): 1024x1792 is 8 output tiles, about 220 neurons with two references, so about
-# 44 pictures a day; two Shorts of about 11 scenes use about 26 of them.
-CF_W, CF_H = IMG_W, IMG_H
-REF_SIDE = 508               # each reference picture must stay under 512x512
+CF_PREFIX = ("flat vector doodle cartoon, the characters are simple round white blob creatures, not human, no skin, "
+             "no nose, no hair, faces are only two small black dot eyes and a mouth, ")
 API_WORKERS = 3               # scenes drawn at the same time
 
 
 def use_api():
     return os.environ.get("IMAGE_ENGINE") == "api" or gpu_count() == 0
-
-
 
 
 class ImageServiceDown(RuntimeError):
@@ -419,54 +317,21 @@ def _image(data):
 
 
 def ms_draw(prompt, seed):
-    return _ms_task({"model": MODEL, "prompt": prompt, "size": f"{IMG_W}x{IMG_H}", "seed": seed})
-
-
-# Agent 6, the artist, since 2026-12-20: scenes with characters are drawn by Qwen-Image-Edit-2511 (open weights,
-# github.com/QwenLM/Qwen-Image, Apache-2.0) on ModelScope's free API with each character's portrait as a reference
-# picture (data URI list). Probe run 50611260007: likeness to the portraits 0.86 (Sultan) and 0.93 (Nouf), better
-# than FLUX.2 on Cloudflare (0.79-0.83), and it does not depend on Cloudflare's daily credit (used up that day).
-MS_EDIT_MODEL = os.environ.get("MS_EDIT_MODEL", "Qwen/Qwen-Image-Edit-2511")
-
-
-def _data_uri(path, side=640):
-    import base64
-    import io
-    from PIL import Image
-    im = path.convert("RGB") if hasattr(path, "convert") else Image.open(path).convert("RGB")
-    im.thumbnail((side, side))
-    b = io.BytesIO()
-    im.save(b, "JPEG", quality=90)
-    return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
-
-
-class _MsBadRequest(RuntimeError):
-    pass
-
-
-def _ms_task(body, limit=480):
     import requests
     tok = os.environ.get("MODELSCOPE_TOKEN", "").strip()
     if not tok:
         raise ImageServiceDown("no ModelScope key")
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
-    for wait in (0, 20, 40, 60):                   # 429 can mean "too many at once": wait, then give up for the run
-        if wait:
-            time.sleep(wait)
-        r = requests.post(f"{MS_API}/images/generations", headers={**h, "X-ModelScope-Async-Mode": "true"},
-                          timeout=90, json=body)
-        if r.status_code != 429:
-            break
+    r = requests.post(f"{MS_API}/images/generations", headers={**h, "X-ModelScope-Async-Mode": "true"}, timeout=60,
+                      json={"model": MODEL, "prompt": prompt, "size": f"{IMG_W}x{IMG_H}", "seed": seed})
     if r.status_code in (401, 402, 403, 429):
         raise ImageServiceDown(f"ModelScope {r.status_code}: {r.text[:200]}")
-    if r.status_code == 400:
-        raise _MsBadRequest(f"ModelScope 400: {r.text[:200]}")
     r.raise_for_status()
     tid = r.json().get("task_id")
     if not tid:
         raise RuntimeError(f"ModelScope gave no task: {r.text[:200]}")
     t0 = time.time()
-    while time.time() - t0 < limit:                # an editing task with references took up to 223 s alone
+    while time.time() - t0 < 300:
         time.sleep(4)
         q = requests.get(f"{MS_API}/tasks/{tid}", headers={**h, "X-ModelScope-Task-Type": "image_generation"},
                          timeout=60)
@@ -480,64 +345,29 @@ def _ms_task(body, limit=480):
             return _image(g.content)
         if d.get("task_status") == "FAILED":
             raise RuntimeError(f"ModelScope task failed: {json.dumps(d, ensure_ascii=False)[:200]}")
-    raise RuntimeError(f"ModelScope task took over {limit:.0f} s")
+    raise RuntimeError("ModelScope task took over 5 minutes")
 
 
-def _png(path):
-    import io
-    from PIL import Image
-    im = Image.open(path).convert("RGB")
-    im.thumbnail((REF_SIDE, REF_SIDE))
-    b = io.BytesIO()
-    im.save(b, "PNG")
-    return b.getvalue()
-
-
-def cf_draw(prompt, seed, refs=()):
+def cf_draw(prompt, seed):
     import base64
     import requests
-    from PIL import ImageOps
     tok, acc = os.environ.get("CF_API_TOKEN", "").strip(), os.environ.get("CF_ACCOUNT_ID", "").strip()
     if not tok or not acc:
         raise ImageServiceDown("no Cloudflare key")
-    files = {"prompt": (None, prompt[:2048]), "width": (None, str(CF_W)), "height": (None, str(CF_H)),
-             "seed": (None, str(seed))}
-    for i, r in enumerate(list(refs)[:4]):
-        files[f"input_image_{i}"] = (f"ref{i}.png", _png(r), "image/png")
     r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{CF_MODEL}",
-                      headers={"Authorization": f"Bearer {tok}"}, timeout=240, files=files)
+                      headers={"Authorization": f"Bearer {tok}"}, timeout=180,
+                      files={"prompt": (None, (CF_PREFIX + prompt)[:2048]), "width": (None, str(IMG_W)),
+                             "height": (None, str(IMG_H)), "seed": (None, str(seed))})
     if r.status_code in (401, 403, 429) or (r.status_code >= 400 and "allocation" in r.text.lower()):
         raise ImageServiceDown(f"Cloudflare {r.status_code}: {r.text[:200]}")
     r.raise_for_status()
     img = (r.json().get("result") or {}).get("image")
     if not img:
         raise RuntimeError(f"Cloudflare gave no picture: {r.text[:200]}")
-    return ImageOps.fit(_image(base64.b64decode(img)), (IMG_W, IMG_H))
-
-
-def cast_portraits(plan, draw):
-    """A story's characters get one portrait each (drawn from the writer's look, in the channel's style, by the same
-    model as the scenes) before the scenes; the inspector and the critic compare every scene with it. The family's
-    portraits are in assets/cast already."""
-    if not plan.get("story"):
-        return plan
-    refs = dict(plan.get("refs") or {})
-    for i, (k, look) in enumerate(sorted((plan.get("chars") or {}).items())):
-        path = p(f"cast_{k}.png")
-        if not os.path.exists(path):
-            text = PORTRAIT.format(look=look)
-            name, im = draw(text, 7000 + i, [], text)
-            im.save(path + ".tmp.png")
-            os.replace(path + ".tmp.png", path)
-            log(f"images: portrait of {plan.get('names', {}).get(k, k)} from {name}")
-        refs[k] = path
-    plan["refs"] = refs
-    json.dump(plan, open(p("plan.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return plan
+    return _image(base64.b64decode(img))
 
 
 def api_images():
-    import inspector
     import threading
     from concurrent.futures import ThreadPoolExecutor
     from PIL import ImageOps
@@ -546,18 +376,15 @@ def api_images():
     todo = [i for i in range(n) if not os.path.exists(img_path(i))]
     if not todo:
         return
-    down, used, checks, lock = {}, {}, {}, threading.Lock()
+    down, used, lock = {}, {}, threading.Lock()
 
-    def draw_as(prompt, seed, refs, text):
-        """(service, picture): `text` writes every character out (ModelScope Z-Image, the channel's model);
-        Cloudflare (FLUX.2 with the portraits as references, `prompt`) when ModelScope is down for the run."""
-        order = (("modelscope", lambda: ms_draw(text, seed)), ("cloudflare", lambda: cf_draw(prompt, seed, refs)))
-        for name, fn in order:
+    def draw(prompt, seed):
+        for name, fn in (("modelscope", ms_draw), ("cloudflare", cf_draw)):
             if name in down:
                 continue
             for attempt in (1, 2):
                 try:
-                    return name, fn()
+                    return name, fn(prompt, seed)
                 except ImageServiceDown as e:
                     with lock:
                         if name not in down:
@@ -570,68 +397,34 @@ def api_images():
         raise RuntimeError("no_images: " + ("; ".join(f"{k}: {v}" for k, v in down.items())
                                             or "both image services failed"))
 
-    plan = cast_portraits(plan, draw_as)
-
-    def scene(i, base=0, need=None):
-        """Draw scene i (draws base.. of its seeds) and keep the best picture. need: {key: minimum likeness} from
-        the inspector's second look; then the picture already there is replaced only by a better one."""
-        prompt, refs = scene_prompt(plan, plan["scenes"][i], with_refs=True)
-        text = scene_prompt(plan, plan["scenes"][i])[0]
-        who = visible_speaker(plan, plan["scenes"][i])
-        people = bool(re.search(r"\{[A-Z]\}", plan["scenes"][i]["img"]))
-        t, best, found, src, k, rank, verdict, faces = time.time(), None, False, None, 0, None, "-", {}
-        if need and os.path.exists(img_path(i)):           # the picture to beat
-            from PIL import Image
-            old_im = Image.open(img_path(i)).convert("RGB")
-            try:
-                passed, score, notes, fc = inspector.check(old_im, plan, plan["scenes"][i], True, need)
-            except Exception as e:  # noqa: BLE001
-                passed, score, notes, fc = None, 0.0, f"check failed ({str(e)[:100]})", {}
-            best, src, rank, verdict, faces = old_im, used.get(i), (passed is not False, True, score), notes, fc
-            found = checks.get(i, {}).get("speaker", False)
-        # Redraw until the speaker's face is found (his mouth then talks) AND the character inspector (agent 7)
-        # passes every face; the best draw is kept when no draw passes both.
-        for k in range(IMG_TRIES if (who or people) else 1):
-            if rank is not None and rank[0] and rank[1]:
-                break
-            name, im = draw_as(prompt, seed_of(base + k, i), refs, text)
+    def scene(i):
+        prompt = scene_prompt(plan, plan["scenes"][i])
+        t, best, best_top, src, k = time.time(), None, -1.0, None, 0
+        for k in range(IMG_TRIES):      # redraw while a head reaches the caption band; keep the lowest heads
+            name, im = draw(prompt, seed_of(k, i))
             if im.size != (IMG_W, IMG_H):
                 im = ImageOps.fit(im, (IMG_W, IMG_H))
             lo, hi = im.convert("L").getextrema()
             if hi - lo < 10:
                 continue
-            ok = speaker_found(im, plan, who) if who else True
-            try:
-                passed, score, notes, fc = inspector.check(im, plan, plan["scenes"][i], True, need)
-            except Exception as e:  # noqa: BLE001
-                passed, score, notes, fc = None, 0.0, f"check failed ({str(e)[:100]})", {}
-            log(f"inspector: scene {i} draw {base + k + 1}: "
-                f"{'pass' if passed else 'unchecked' if passed is None else 'FAIL'} | {notes}")
-            r = (passed is not False, ok, score)
-            if rank is None or r > rank:
-                best, found, src, rank, verdict, faces = im, ok, name, r, notes, fc
+            top = face_top(im)
+            if top > best_top:
+                best, best_top, src = im, top, name
+            if top >= HEAD_MIN:
+                break
         if best is None:
             raise RuntimeError(f"scene {i}: blank image")
         best.save(img_path(i) + ".tmp.png")
         os.replace(img_path(i) + ".tmp.png", img_path(i))
         with lock:
             used[i] = src
-            checks[i] = {"passed": bool(rank and rank[0]), "speaker": bool(found), "notes": verdict, "faces": faces}
-        log(f"images: scene {i} in {time.time() - t:.0f}s from {src}, {k + 1} draw(s), {len(refs)} reference(s), "
-            f"speaker {'found' if found else 'not found' if who else 'not drawn'}, "
-            f"inspector {'pass' if rank and rank[0] else 'FAIL kept best'}")
+        note = "" if best_top >= HEAD_MIN else f" (a head still reaches the caption band: face at {best_top:.2f})"
+        log(f"images: scene {i} in {time.time() - t:.0f}s from {src}, {k + 1} draw(s), face at {best_top:.2f}{note}")
 
     with ThreadPoolExecutor(API_WORKERS) as ex:
         list(ex.map(scene, todo))
-    again = inspector.outliers(checks)                   # agent 7's second look over the whole video
-    again = dict(sorted(again.items(), key=lambda kv: min(kv[1].values()))[:4])   # at most 4 redraws (image credit)
-    if again:
-        log(f"inspector: faces far from their own look in this video: scenes {sorted(again)} {again}; redrawing")
-        with ThreadPoolExecutor(API_WORKERS) as ex:
-            list(ex.map(lambda kv: scene(kv[0], IMG_TRIES, kv[1]), again.items()))
     old = json.load(open(p("images.json"), encoding="utf-8")) if os.path.exists(p("images.json")) else {}
     old.setdefault("scenes", {}).update({str(k): v for k, v in used.items()})
-    old.setdefault("inspector", {}).update({str(k): {**v, "relook": k in again} for k, v in checks.items()})
     old["stopped"] = {**old.get("stopped", {}), **down}
     json.dump(old, open(p("images.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     counts = {s: list(old["scenes"].values()).count(s) for s in set(old["scenes"].values())}
@@ -656,11 +449,9 @@ def finish_images():
     n = len(plan["scenes"])
     missing = lambda: [i for i in range(n) if not os.path.exists(img_path(i))]  # noqa: E731
     if not missing():
-        start_motion()
         return
     if use_api():
         api_images()
-        start_motion()
         return
     pids = [start_worker(g) for g in range(min(2, gpu_count()))]
     while missing():
@@ -672,26 +463,6 @@ def finish_images():
             raise RuntimeError(f"image workers stopped with scenes {missing()} missing:\n{tails}")
         time.sleep(10)
     log("images ready")
-    start_motion()
-
-
-def start_motion():
-    """The scenes go to the Kaggle motion job (pipeline/motion.py) while the words are timed; never fails."""
-    try:
-        import motion
-        motion.start(load_plan(), RUN, img_path)
-    except Exception as e:  # noqa: BLE001
-        log(f"motion: not started ({str(e)[:200]}), the scenes stay still")
-
-
-def moving_scenes(plan):
-    """{scene: motion clip} from the Kaggle job, or {} (the scenes then keep the still picture and drawn mouth)."""
-    try:
-        import motion
-        return motion.result(plan, RUN, img_path)
-    except Exception as e:  # noqa: BLE001
-        log(f"motion: no clips ({str(e)[:200]}), the scenes stay still")
-        return {}
 
 
 # ================================================================== proofread
@@ -997,43 +768,7 @@ def reference_clip():
     return ref, text
 
 
-GEMINI_TTS_PREFS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]   # tried first while Google offers them
-_TTS_MODELS = []
-
-
-def tts_models(key):
-    """The Gemini voice models to try, best first: the preferred ones, then every other flash voice model Google
-    lists today (newest first). Google renames and retires models; reading the list each run means a retired name
-    never stops the voice. Listing models is free (no quota)."""
-    if _TTS_MODELS:
-        return _TTS_MODELS
-    import requests
-    names, token = [], None
-    try:
-        while True:
-            r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", timeout=60,
-                             params={"pageSize": 1000, **({"pageToken": token} if token else {})},
-                             headers={"x-goog-api-key": key})
-            r.raise_for_status()
-            js = r.json()
-            names += [m["name"].split("/", 1)[1] for m in js.get("models", [])
-                      if "generateContent" in m.get("supportedGenerationMethods", []) and "tts" in m["name"]
-                      and "flash" in m["name"]]
-            token = js.get("nextPageToken")
-            if not token:
-                break
-    except Exception as e:  # noqa: BLE001
-        log(f"gemini voice: model list unavailable ({str(e)[:120]}); using the saved names")
-        return list(GEMINI_TTS_PREFS)
-
-    def newest(m):
-        v = re.search(r"gemini-(\d+(?:\.\d+)?)", m)
-        return ("lite" in m, -float(v.group(1)) if v else 0.0, "preview" in m, m)
-    found = [m for m in GEMINI_TTS_PREFS if m in names] + sorted((m for m in names if m not in GEMINI_TTS_PREFS),
-                                                                  key=newest)
-    _TTS_MODELS.extend(found or GEMINI_TTS_PREFS)
-    log("gemini voice models: " + ", ".join(_TTS_MODELS))
-    return _TTS_MODELS
+GEMINI_TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
 # One voice per character (Gemini prebuilt voices). VOICES_JSON overrides, e.g. '{"سلطان":"Fenrir"}'.
 GEMINI_VOICES = {"سلطان": "Puck", "نوف": "Leda", "الأم": "Kore", "الأب": "Charon", "الأخ الصغير": "Fenrir"}
 GEMINI_VOICES.update(json.loads(os.environ.get("VOICES_JSON") or "{}"))
@@ -1113,7 +848,7 @@ def gemini_tts(items):
         if os.path.exists(it["out"]):
             continue
         last, best = "", None          # best = (bursts, path) of the cleanest take with static
-        for model in tts_models(keys[0]):
+        for model in GEMINI_TTS_MODELS:
             if it.get("kind") in GEMINI_KINDS:          # a story's narrator or character
                 voice_name, style = GEMINI_KINDS[it["kind"]]
             else:
@@ -1303,195 +1038,112 @@ def map_times(toks, wwords, dur):
 
 
 def align():
-    """Exact start and end of every script word inside its line's voice (talking.align_words: Arabic wav2vec2 forced
-    alignment of the words the voice read). Words are timed by their length only where alignment is impossible."""
     out = p("words.json")
     if os.path.exists(out):
         return json.load(open(out, encoding="utf-8"))
     plan = load_plan()
-    t = talk()
-    gemini = os.environ.get("VOICE_CHOICE", "") in ("gemini", "")
+    files = [wav_path(i) for i in range(len(plan["scenes"]))]
+    got = whisper(files, "final")
     res = []
     for i, s in enumerate(plan["scenes"]):
-        toks = tokens(s["say"] if gemini else s.get("tts", s["say"]))
-        if len(toks) != len(tokens(s["say"])):
-            toks = tokens(s["say"])
-        dur = media_duration(wav_path(i))
-        text = " ".join(x["w"] for x in toks)
-        before = ALIGN_FALLBACKS[0]
-        if t is not None:
-            got = t.align_words(text, wav_path(i), 0.0, dur)
-        else:
-            ALIGN_FALLBACKS[0] += 1
-            got = approx_words(text, 0.0, dur)
-        say = tokens(s["say"])
-        res.append({"dur": dur, "exact": ALIGN_FALLBACKS[0] == before,
-                    "words": [{"w": w["w"], "brk": w["brk"], "t0": round(a, 3), "t1": round(b, 3)}
-                              for w, (a, b, _) in zip(say, got)]})
+        toks = tokens(s["say"])
+        dur = media_duration(files[i])
+        times = map_times(toks, got[files[i]]["words"], dur)
+        res.append({"dur": dur, "heard": got[files[i]]["text"], "cer": round(cer(s["say"], got[files[i]]["text"]), 3),
+                    "words": [{"w": t["w"], "brk": t["brk"], "t0": round(a, 3), "t1": round(b, 3)}
+                              for t, (a, b) in zip(toks, times)]})
     json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    log(f"alignment ready: {sum(r['exact'] for r in res)} of {len(res)} lines exact, align fallback "
-        f"{sum(not r['exact'] for r in res)}")
+    log("alignment ready, mean CER " + str(round(sum(r["cer"] for r in res) / len(res), 3)))
     return res
 
 
-def approx_words(text, a, b):
-    """Word times by length (talking.approx_words) for machines where talking.py cannot load."""
-    ws = text.split()
-    weights = [max(len(re.sub(r"[^\w]", "", w)), 1) + 1.5 for w in ws]
-    tot, t, out = sum(weights), a, []
-    for w, k in zip(ws, weights):
-        d = (b - a) * k / tot
-        out.append((t, t + d, w))
-        t += d
-    return out
-
-
 # ================================================================== captions
-def colour_hex(plan, speaker):
-    c = colours(plan).get(speaker)
-    return PALETTE[c]["hex"] if c in PALETTE else NARRATOR_COLOUR
+def groups(words):
+    """2-3 words per caption, broken at punctuation."""
+    out, cur = [], []
+    for w in words:
+        cur.append(w)
+        chars = sum(len(x["w"]) for x in cur)
+        if w["brk"] or len(cur) == 3 or chars >= 14:
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return out
 
 
-def captions_ass(aligned, offsets, plan):
-    """Karaoke captions (talking.karaoke_ass): each line as a whole sentence in white at the bottom, every word
-    turns the speaker's colour the moment it is spoken. None when talking.py cannot load here."""
-    t = talk()
-    if t is None:
-        return None
-    lines = [{"words": [(offsets[i] + w["t0"], offsets[i] + w["t1"], w["w"]) for w in sc["words"]],
-              "color": colour_hex(plan, plan["scenes"][i].get("speaker"))} for i, sc in enumerate(aligned)]
-    path = t.karaoke_ass(lines, p("captions.ass"), width=W, height=H)
-    log(f"captions: {sum(1 for ln in lines if ln['words'])} karaoke lines")
-    first_end = next((ln["words"][-1][1] for ln in lines if ln["words"]), 2.0)
-    hook_card_ass(path, plan.get("hook_card"), min(max(2.0, first_end), 3.2))
-    return path
-
-
-def hook_card_ass(path, card, until):
-    """Agent 9, the editor: the hook card — the writer's 2-5 words, big and yellow at the top of the picture from
-    the very first frame, so a scrolling viewer knows the situation before the first line ends."""
-    card = re.sub(r"\s+", " ", str(card or "")).strip()
-    if not card:
-        return
-    words, rows, row = card.split(), [], []
-    for w in words:                                   # at most ~14 characters a row, at most 2 rows
-        if row and len(" ".join(row + [w])) > 14:
-            rows.append(row)
-            row = []
-        row.append(w)
-    rows.append(row)
-    text = "\\N".join(" ".join(r) for r in rows[:2])
-    size = round(H * (0.092 if len(rows) == 1 else 0.078))
-    y = round(H * 0.135)
-    style = (f"Style: HOOK,Lalezar,{size},&H003DE2FF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,0,0,1,"
-             f"{max(8, size // 9)},5,5,60,60,0,-1")
-    tags = f"{{\\an5\\pos({W // 2},{y})\\fad(0,220)\\fscx70\\fscy70\\t(0,160,\\fscx106\\fscy106)\\t(160,260,\\fscx100\\fscy100)}}"
-    ev = f"Dialogue: 1,0:00:00.00,{_ass_time(until)},HOOK,,0,0,0,,{tags}{text}"
-    src = open(path, encoding="utf-8").read()
-    if "Style: HOOK" not in src:
-        lines = src.split("\n")
-        at = next((n for n, ln in enumerate(lines) if ln.startswith("Style: ")), None)
-        if at is None:
-            return
-        lines.insert(at + 1, style)
-        src = "\n".join(lines)
-    open(path, "w", encoding="utf-8").write(src.rstrip("\n") + "\n" + ev + "\n")
-    log(f"editor: hook card «{card}» 0-{until:.1f}s")
-
-
-def _ass_time(sec):
-    sec = max(0.0, sec)
-    return f"{int(sec // 3600)}:{int(sec % 3600 // 60):02d}:{sec % 60:05.2f}"
-
-
-def has_ass():
-    r = subprocess.run([ffmpeg(), "-hide_banner", "-filters"], capture_output=True, text=True)
-    return " ass " in r.stdout
-
-
-# ================================================================== talking mouths
-MOUTH_EDIT = ("Edit only the mouth of {who}: draw that mouth closed, a small calm closed smile line, as if pausing "
-              "between two words. Keep everything else in the picture exactly the same: every character, face, eye, "
-              "eyebrow, pose, hand, object, colour, outline, the background and the framing. Every other character "
-              "keeps his mouth exactly as it is. No text, no letters.")
-MOUTH_BUDGET = float(os.environ.get("MOUTH_BUDGET", "900"))    # seconds for all the mouth drawings of one video
-MOUTH_LIMIT = float(os.environ.get("MOUTH_LIMIT", "240"))      # seconds for one mouth drawing
-
-
-def doodle_mouths(plan, i, who):
-    """Agent 8, the animator (2026-12-21): shot i is drawn with the speaker talking (open mouth, scene_prompt);
-    Qwen-Image-Edit draws it once more with his mouth closed, and talking.mouth_shots keeps only that mouth spot.
-    Returns [closed shot, open shot] or None."""
-    import cv2
-    import numpy as np
-    from PIL import Image
-    key = speaker_key(plan, who)
-    ids = plan.get("ids") or (FAMILY_IDS if not plan.get("story") else (plan.get("chars") or {}))
-    name = (plan.get("names") or FAMILY_NAMES).get(key, who)
-    desc = f"{name} ({ids.get(key, '')})" if ids.get(key) else name
-    im = _ms_task({"model": MS_EDIT_MODEL, "prompt": MOUTH_EDIT.format(who=desc)[:2000],
-                   "image_url": [_data_uri(Image.open(img_path(i)).convert("RGB"), side=1024)], "seed": 9100 + i},
-                  limit=MOUTH_LIMIT)
-    closed = cv2.cvtColor(np.asarray(im.convert("RGB")), cv2.COLOR_RGB2BGR)
-    return talk().mouth_shots(img_path(i), closed, p("lips"), f"s{i:02d}")
-
-
-def mouth_levels(plan, skip=()):
-    """{scene: [closed shot, open shot]} for every scene whose speaker is drawn and whose mouth spot is found
-    (one image-model drawing per shot, three at a time, within MOUTH_BUDGET); every other shot stays still, with the
-    reason in the log."""
-    from concurrent.futures import ThreadPoolExecutor
-    t = talk()
-    out = {}
-    if t is None or not TALK:
-        log("talking: off on this run, every shot stays still")
-        return out
-    todo, kept = [], 0
-    for i, sc in enumerate(plan["scenes"]):
-        if os.path.exists(p(f"clip_{i:02d}.mkv")):      # made earlier in this run (a redraw rebuilds only its scenes)
-            kept += 1
-            continue
-        if i in skip:                                 # the video model made this scene move and talk
-            continue
-        who = visible_speaker(plan, sc)
-        if not who:
-            log(f"talking: s{i:02d}: {sc.get('speaker') or '-'} is not drawn in this shot, shot stays still")
-            continue
-        todo.append((i, who))
-    t0 = time.time()
-
-    def one(job):
-        i, who = job
-        if time.time() - t0 > MOUTH_BUDGET:
-            log(f"talking: s{i:02d}: mouth time budget used up, shot stays still")
-            return
+def node_env():
+    """The same Node (the latest Node 22 from nodejs.org, with its own npm) on every engine: the machine's own Node
+    is not used, because a newer npm refused the captions' lock file on Colab (2026-12-16) while Kaggle had none."""
+    def major(exe):
         try:
-            lv = doodle_mouths(plan, i, who)
-        except Exception as e:  # noqa: BLE001
-            log(f"talking: s{i:02d}: mouths failed ({str(e)[:200]}), shot stays still")
-            lv = None
-        if lv:
-            out[i] = lv
-    with ThreadPoolExecutor(3) as ex:
-        list(ex.map(one, todo))
-    log(f"talking: {len(out)} of {len(plan['scenes']) - kept} new shots talk in {time.time() - t0:.0f}s"
-        + (f" ({kept} kept from before)" if kept else ""))
+            return int(subprocess.run([exe, "-v"], capture_output=True, text=True, timeout=30).stdout.strip()
+                       .lstrip("v").split(".")[0])
+        except Exception:  # noqa: BLE001
+            return 0
+    env = dict(os.environ)
+    bin_dir = os.path.join(NODE_DIR, "bin")
+    if major(os.path.join(bin_dir, "node")) < 18:
+        base = "https://nodejs.org/dist/latest-v22.x/"
+        sums = urllib.request.urlopen(base + "SHASUMS256.txt", timeout=60).read().decode()
+        line = next(x for x in sums.splitlines() if x.endswith("-linux-x64.tar.xz"))
+        digest, name = line.split()
+        tar = os.path.join(os.path.dirname(NODE_DIR), name)
+        os.makedirs(os.path.dirname(NODE_DIR), exist_ok=True)
+        urllib.request.urlretrieve(base + name, tar)
+        import hashlib
+        if hashlib.sha256(open(tar, "rb").read()).hexdigest() != digest:
+            raise RuntimeError("Node download damaged")
+        os.makedirs(NODE_DIR, exist_ok=True)
+        sh(["tar", "-xJf", tar, "-C", NODE_DIR, "--strip-components=1"])
+        os.remove(tar)
+    env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+    log(f"node {subprocess.run([os.path.join(bin_dir, 'node'), '-v'], capture_output=True, text=True).stdout.strip()}")
+    return env
+
+
+def caption_layer(aligned, offsets, total, plan):
+    """Animated captions (Remotion): word-by-word pop with the speaker's colour and a name tag per line,
+    rendered as a transparent ProRes 4444 layer the size of the frame."""
+    env = node_env()
+    work = p("captions")
+    if not os.path.exists(os.path.join(work, "node_modules", "remotion")):
+        shutil.copytree(CAPTIONS_DIR, work, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("node_modules", "out", "public"))
+        sh(["npm", "ci", "--no-audit", "--no-fund", "--loglevel=error"], env=env, log_to=p("npm.log"), cwd=work)
+        sh(["npm", "run", "fonts", "--silent"], env=env, log_to=p("npm.log"), cwd=work)
+        sh(["npx", "remotion", "browser", "ensure"], env=env, log_to=p("npm.log"), cwd=work)
+    gs_all = []
+    for sc, off, scene in zip(aligned, offsets, plan["scenes"]):
+        who = scene.get("speaker") or "سلطان"
+        colour = SPEAKER_COLOURS.get(who, "#FFD60A")
+        if who == NARRATOR:                       # the narrator is a voice: no name tag over his lines
+            who = ""
+        gs = groups(sc["words"])
+        line_end = off + min(gs[-1][-1]["t1"] + 0.35, sc["dur"] + GAP) if gs else off
+        for gi, g in enumerate(gs):
+            end = off + gs[gi + 1][0]["t0"] if gi + 1 < len(gs) else line_end
+            gs_all.append({"start": round(off + g[0]["t0"], 3), "end": round(end, 3), "speaker": who,
+                           "color": colour, "first": gi == 0, "lineStart": round(off + gs[0][0]["t0"], 3),
+                           "lineEnd": round(line_end, 3),
+                           "words": [{"w": w["w"], "t0": round(off + w["t0"], 3), "t1": round(off + w["t1"], 3)}
+                                     for w in g]})
+    props = p("caption_props.json")
+    body = json.dumps({"total": round(total, 3), "fps": FPS, "capY": CAP_Y, "maxWidth": CAP_MAX_W, "groups": gs_all},
+                      ensure_ascii=False)
+    out = p("captions.mov")
+    if os.path.exists(out) and os.path.exists(props) and open(props, encoding="utf-8").read() == body:
+        log("captions: same words and timings as the last render, layer reused")
+        return out
+    open(props, "w", encoding="utf-8").write(body)
+    sh(["npx", "remotion", "render", "src/index.ts", "Captions", out, f"--props={props}", "--codec=prores",
+        "--prores-profile=4444", "--pixel-format=yuva444p10le", f"--concurrency={max(1, (os.cpu_count() or 2))}",
+        "--log=error"], env=env, log_to=p("remotion.log"), cwd=work)
+    log(f"captions: {len(gs_all)} animated groups rendered by Remotion")
     return out
 
 
-def voice_track(frames):
-    """The voices exactly as they sit in the final video (each line padded to its scene), for mouth_open."""
-    out = p("voice.wav")
-    ins, graph = [], ""
-    for i, fr in enumerate(frames):
-        ins += ["-i", wav_path(i)]
-        graph += f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,apad,atrim=0:{fr / FPS:.4f}[a{i}];"
-    graph += "".join(f"[a{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=0:a=1[a]"
-    sh([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"] + ins +
-       ["-filter_complex", graph, "-map", "[a]", "-c:a", "pcm_s16le", out])
-    return out
-
-
+# ================================================================== render
 MOTIONS = [
     ("1.0+0.09*on/{N}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),            # push in
     ("1.09-0.09*on/{N}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),           # pull out
@@ -1512,58 +1164,28 @@ def punch_motion(P):
     return z, x, y
 
 
-def scene_clip(i, dur_frames, motion=None, punch=None, seq=None):
-    """One scene: its picture with a camera move and its voice. punch = frame of the punchline word (last scene).
-    seq = the picture for every frame (the mouth images while the speaker talks): the same camera move runs over it."""
+def scene_clip(i, dur_frames, motion=None, punch=None):
+    """One scene: its picture with a camera move and its voice. punch = frame of the punchline word (last scene)."""
     clip = p(f"clip_{i:02d}.mkv")
     if os.path.exists(clip):
         return clip
-    src = ["-i", img_path(i)]
-    if seq:
-        d = p(f"seq_{i:02d}")
-        shutil.rmtree(d, ignore_errors=True)
-        os.makedirs(d)
-        for f, path in enumerate(seq):
-            os.symlink(os.path.abspath(path), os.path.join(d, f"{f:05d}.png"))
-        src = ["-framerate", str(FPS), "-i", os.path.join(d, "%05d.png")]
     if punch is not None:
         z, x, y = punch_motion(max(1, min(int(punch), dur_frames - 2)))
     else:
         k = next((v for n, v in MOTION_NAMES.items() if motion and n in motion.lower()), i % len(MOTIONS))
         z, x, y = (e.format(N=dur_frames) for e in MOTIONS[k])
     graph = (f"[0:v]scale={2 * W}:{2 * H}:flags=lanczos,"
-             f"zoompan=z='{z}':x='{x}':y='{y}':d={1 if seq else dur_frames}:s={W}x{H}:fps={FPS},"
+             f"zoompan=z='{z}':x='{x}':y='{y}':d={dur_frames}:s={W}x{H}:fps={FPS},"
              f"{TO_709},format=yuv420p,eq=contrast=1.04:saturation=1.06[v];"
              f"[1:a]aresample=48000,apad[a]")
     tmp = p(f"clip_{i:02d}.part.mkv")
-    sh([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"] + src + ["-i", wav_path(i),
-        "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-frames:v", str(dur_frames),
-        "-t", f"{dur_frames / FPS:.4f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16"] + COLOR_TAGS + [
-        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1", tmp])
-    os.replace(tmp, clip)
-    if seq:
-        shutil.rmtree(p(f"seq_{i:02d}"), ignore_errors=True)
-    return clip
-
-
-
-def motion_clip(i, dur_frames, src):
-    """One scene from its Kaggle motion clip (16 fps): played forward then backward as often as the line needs,
-    scaled to the frame with a light sharpening, with the scene's voice."""
-    clip = p(f"clip_{i:02d}.mkv")
-    if os.path.exists(clip):
-        return clip
-    graph = (f"[0:v]split[f][b];[b]reverse[r];[f][r]concat=n=2:v=1:a=0,loop=loop=-1:size=200:start=0,"
-             f"setpts=N/16/TB,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
-             f"crop={W}:{H},unsharp=5:5:0.6,{TO_709},format=yuv420p,eq=contrast=1.04:saturation=1.06[v];"
-             f"[1:a]aresample=48000,apad[a]")
-    tmp = p(f"clip_{i:02d}.part.mkv")
-    sh([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", src, "-i", wav_path(i),
+    sh([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", img_path(i), "-i", wav_path(i),
         "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-frames:v", str(dur_frames),
         "-t", f"{dur_frames / FPS:.4f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16"] + COLOR_TAGS + [
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1", tmp])
     os.replace(tmp, clip)
     return clip
+
 
 
 # ================================================================== music bed (generated here: no licence issues)
@@ -1738,41 +1360,15 @@ def render():
     last = len(frames) - 1
     words = aligned[last].get("words") or []
     punch_t = max(0.0, words[-1]["t0"] - 0.05) if (PUNCH and words) else None   # the punchline's last word
-    moving = moving_scenes(plan)
-    levels = mouth_levels(plan, skip=set(moving))
-    openness = None
-    if levels:
-        spans = [(offsets[i] + sc["words"][0]["t0"], offsets[i] + sc["words"][-1]["t1"])
-                 for i, sc in enumerate(aligned) if sc["words"]]
-        try:
-            openness = talk().mouth_open(voice_track(frames), spans, total, FPS)
-        except Exception as e:  # noqa: BLE001
-            log(f"talking: mouth timing failed ({str(e)[:200]}), every shot stays still")
-    clips, start = [], 0
-    for i, fr in enumerate(frames):
-        seq = None
-        if openness is not None and i in levels:       # the mouth images on EVERY frame of the shot (closed in silence)
-            seq = [talk().level_image(levels[i], openness, start + f) for f in range(fr)]
-        if i in moving:
-            clips.append(motion_clip(i, fr, moving[i]))
-        else:
-            clips.append(scene_clip(i, fr, plan["scenes"][i].get("motion"),
-                                    int(punch_t * FPS) if (i == last and punch_t is not None) else None, seq))
-        start += fr
+    clips = [scene_clip(i, fr, plan["scenes"][i].get("motion"),
+                        int(punch_t * FPS) if (i == last and punch_t is not None) else None)
+             for i, fr in enumerate(frames)]
     lst = p("clips.txt")
     open(lst, "w").writelines(f"file '{c}'\n" for c in clips)
     joined = p("joined.mkv")
     sh([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
         "-c", "copy", joined])
-    ass = captions_ass(aligned, offsets, plan)
-    if ass and not has_ass():
-        log("captions: this ffmpeg has no libass, the video goes out without captions")
-        ass = None
-    burn = ""
-    if ass:
-        esc = ass.replace("\\", "/").replace(":", "\\:")
-        fd = FONTS_DIR.replace("\\", "/").replace(":", "\\:")
-        burn = f"ass='{esc}':fontsdir='{fd}',"
+    layer = caption_layer(aligned, offsets, total, plan)
     final = p("short.mp4")
 
     use_music = os.environ.get("MUSIC", "1") != "0"
@@ -1780,7 +1376,7 @@ def render():
         sfx = [(offsets[i] + sc["dur"] - 0.05, plan["scenes"][i].get("sfx"))
                for i, sc in enumerate(aligned) if plan["scenes"][i].get("sfx") not in (None, "", "none")]
         bed = music_bed(total, offsets[1:], p("music.wav"), sfx)
-        audio = (f"[1:a]volume={float(os.environ.get('MUSIC_VOL', '0.2')):.3f}[m];[0:a]asplit[v1][v2];"
+        audio = (f"[2:a]volume={float(os.environ.get('MUSIC_VOL', '0.2')):.3f}[m];[0:a]asplit[v1][v2];"
                  f"[m][v2]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[md];"
                  f"[v1][md]amix=inputs=2:duration=first:normalize=0,")
     else:
@@ -1794,7 +1390,7 @@ def render():
             t0 = offsets[last] + punch_t
             t1 = min(total, t0 + 1.8)
             emoji = path
-            n_in = 2 if bed else 1
+            n_in = 3 if bed else 2
             # a 3D emoji pops in at the punchline on the left, under the captions, with a small bounce
             emoji_graph = (f"[{n_in}:v]scale=250:-1,format=rgba,fade=in:st={t0:.3f}:d=0.12:alpha=1[e];"
                            f"[v0][e]overlay=x=70:y='760-70*exp(-9*(t-{t0:.3f}))*abs(cos(11*(t-{t0:.3f})))'"
@@ -1802,11 +1398,13 @@ def render():
             log(f"punchline at {t0:.2f}s: punch-in zoom, shake and emoji «{face}»")
 
     def encode(vcodec_args, passlog=None, pass_no=None):
+        cap = f"[1:v]fps={FPS},format=rgba,{TO_709},format=yuva420p[c];"
         if emoji:
-            vid = "[0:v]null[v0];" + emoji_graph + f"[vv]{burn}format=yuv420p[v];"
+            vid = cap + "[0:v][c]overlay=0:0:eof_action=pass[v0];" + emoji_graph + "[vv]format=yuv420p[v];"
         else:
-            vid = f"[0:v]{burn}format=yuv420p[v];"
-        args = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", joined] + (["-i", bed] if bed else []) + (
+            vid = cap + "[0:v][c]overlay=0:0:eof_action=pass,format=yuv420p[v];"
+        args = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", joined,
+                "-i", layer] + (["-i", bed] if bed else []) + (
                 ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", emoji] if emoji else []) + [
                 "-filter_complex", vid + f"{audio}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]",
                 "-map", "[v]", "-map", "[a]", "-t", f"{total:.3f}", "-r", str(FPS)] + vcodec_args + COLOR_TAGS

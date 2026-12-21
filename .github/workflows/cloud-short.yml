@@ -23,7 +23,7 @@ permissions:
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,22 +32,7 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0 torchvision==0.21.0
-          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu "numpy<2.0.0" opencv-python-headless==4.10.0.84 transformers soundfile huggingface_hub safetensors==0.5.3 imageio-ffmpeg==0.5.1 "pillow>=10.2.0" kaggle==2.2.5 six==1.17.0 requests==2.34.2 spylls==0.1.7 trendspy==0.1.6 hijridate==2.5.0
-      - name: Word-timing model (Arabic wav2vec2), downloaded each run, nothing stored
-        continue-on-error: true      # without it words are timed by their length: the video is still made
-        run: |
-          cd "$RUNNER_TEMP"
-          python -c "from huggingface_hub import snapshot_download; snapshot_download('jonatasgrosman/wav2vec2-large-xlsr-53-arabic', local_dir='aligner', allow_patterns=['*.json', 'pytorch_model.bin'])"
-          echo "ALIGN_DIR=$RUNNER_TEMP/aligner" >> "$GITHUB_ENV"
-          du -sh aligner
-      - name: Character inspector model (CLIP ViT-B/16, open weights), downloaded each run, nothing stored
-        continue-on-error: true      # without it the pictures pass unchecked: the video is still made
-        run: |
-          cd "$RUNNER_TEMP"
-          python -c "from huggingface_hub import snapshot_download; snapshot_download('openai/clip-vit-base-patch16', local_dir='clip', allow_patterns=['*.json', '*.txt', 'pytorch_model.bin'])"
-          echo "CLIP_DIR=$RUNNER_TEMP/clip" >> "$GITHUB_ENV"
-          du -sh clip
+          pip install -q kaggle==2.2.5 six==1.17.0 requests==2.34.2 numpy pillow faster-whisper==1.2.1 spylls==0.1.7 trendspy==0.1.6 hijridate==2.5.0
       - name: Image service keys (from the private Kaggle dataset)
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
@@ -70,7 +55,6 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}     # the scenes move on Kaggle's free GPU (pipeline/motion.py)
           TRACK: ${{ inputs.track }}
           CLOUD_OUT: ${{ runner.temp }}/cloud_out
         run: python tools/cloud_run.py

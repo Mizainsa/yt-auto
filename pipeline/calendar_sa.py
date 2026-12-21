@@ -43,14 +43,11 @@ SCHOOL_1448 = [
 NATIONAL = [(9, 23, "اليوم الوطني السعودي", 7), (2, 22, "يوم التأسيس", 7), (3, 11, "يوم العلم", 2)]
 
 # Outfits for the pictures (English, added to every scene prompt of that day)
-# Each character keeps his own clothes colour on every day (the speaker is found on screen by it): the day only
-# changes the kind of clothes and the room.
 OUTFIT = {
-    "eid": "everyone wears new festive Eid clothes in his own colour (the same colour as in his reference image)",
-    "national": "a small green-and-white national ribbon on the room's wall, everyone keeps his own clothes colour, "
-                "no writing or symbols on anything",
+    "eid": "everyone wears new festive Eid clothes (the men a clean white thobe, the women a colourful new dress)",
+    "national": "everyone wears green and white clothes with a plain green scarf, no writing or symbols on anything",
     "ramadan": "cosy Ramadan evening clothes, a glowing Ramadan lantern and warm string lights in the room",
-    "winter": "warm winter clothes in each person's own colour (the same colour as in his reference image)",
+    "winter": "warm winter clothes: hoodies, jackets and a winter shemagh",
 }
 
 

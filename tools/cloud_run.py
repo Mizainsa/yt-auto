@@ -54,7 +54,7 @@ def main():
         mem = os.path.join(TMP, "ideas_all.json")
         json.dump(build_notebook.past_ideas(), open(mem, "w", encoding="utf-8"), ensure_ascii=False)
         env = dict(os.environ, GEMINI_API_KEY=keys[0], GEMINI_API_KEYS=",".join(keys), WORK_DIR=TMP, OUT_DIR=OUT,
-                   IMAGE_ENGINE="api", IDEAS_ALL=mem, PYTHONUNBUFFERED="1")
+                   NODE_DIR=os.path.join(TMP, "node"), IMAGE_ENGINE="api", IDEAS_ALL=mem, PYTHONUNBUFFERED="1")
         with open(log_path, "w", encoding="utf-8") as lg:
             p = subprocess.Popen([sys.executable, "run_daily.py"], cwd=os.path.join(ROOT, "pipeline"), env=env,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)

@@ -23,6 +23,7 @@ API = "https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY", "Miz
 WORKFLOWS = {"cloud": "cloud-short.yml", "colab": "colab-short.yml"}
 NAMES_AR = {"cloud": "GitHub", "colab": "Colab"}
 MONTH_BUDGET = 2000              # free GitHub Actions minutes a month for a private repository
+                                 # (a public repository has free, unlimited minutes on standard runners)
 RESERVE = 300                    # a run is started only while this many minutes stay free after it
 COST = {"cloud": 100,            # what one run costs at most, in GitHub minutes (with the Kaggle motion wait)
         "colab": 110}            # (the first real Colab run took 103 minutes)
@@ -57,10 +58,18 @@ def month_minutes():
     return total
 
 
+def public():
+    """True when the repository is public (public since 2026-12-21): its Actions minutes are then free and unlimited."""
+    r = requests.get(API, headers=_h(), timeout=30)
+    r.raise_for_status()
+    return r.json().get("private") is False
+
+
 def can_afford(engine="cloud"):
-    """True while a run of `engine` leaves RESERVE minutes of this month's free GitHub Actions minutes."""
+    """True for a public repository; for a private one, while a run of `engine` leaves RESERVE minutes of this
+    month's free GitHub Actions minutes."""
     try:
-        return month_minutes() + COST[engine] + RESERVE <= MONTH_BUDGET
+        return public() or month_minutes() + COST[engine] + RESERVE <= MONTH_BUDGET
     except Exception:  # noqa: BLE001
         return False
 

@@ -471,7 +471,7 @@ def main():
         today["link"] = links[today["title"]]
     quota = gpu_quota()
     try:      # GitHub Actions minutes of this month (the main engine), shown on the panel
-        minutes = {"used": engines.month_minutes(), "limit": engines.MONTH_BUDGET}
+        minutes = {"used": engines.month_minutes(), "limit": None if engines.public() else engines.MONTH_BUDGET}
     except Exception as e:  # noqa: BLE001
         minutes = None
         log(f"minutes: {str(e)[:160]}")

@@ -97,7 +97,8 @@ def contact_sheet(video, dur, path, n=12):
 
 
 def quality_gate(review):
-    """Raise SystemExit when the finished Short is weak (agent 10). No critique = only the inspector counts."""
+    """Logs how the finished Short scored (agent 10). Since 2026-12-21 it never stops a Short (owner: «لا تشدد عشان ما
+    يفشل المشروع»): every finished Short is published; the critic's redraws still improve it before this."""
     bad = []
     try:
         insp = json.load(open(os.path.join(RUN, "images.json"), encoding="utf-8")).get("inspector") or {}
@@ -113,7 +114,7 @@ def quality_gate(review):
     log(f"quality gate: inspector failed scenes {failed or 'none'} | review "
         + " ".join(f"{k}={(review or {}).get(k, '-')}" for k in ("hook", "pictures", "gripping", "overall")))
     if bad:
-        raise SystemExit("quality gate: weak Short not published: " + "; ".join(bad))
+        log("quality gate: weak spots, published anyway: " + "; ".join(bad))
 
 
 def redraw_list(review, n):

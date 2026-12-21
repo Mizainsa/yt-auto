@@ -709,7 +709,8 @@ If any score is below 8, REWRITE the script to fix exactly what is weak: same JS
 speakers{cast_rule}, 6-9 lines, 45-70 words in total, natural white Saudi colloquial, correct spelling, 5 new
 "hooks" and a clear "hook_card" (2-5 words, the situation, not the turn). Then score your rewrite honestly.
 Return ONLY JSON: {{"scores":{{"hook":0,"clear":0,"gripping":0}},"problems":["<short>"],"rewrite":<the full rewritten script, or null>,"rewrite_scores":{{"hook":0,"clear":0,"gripping":0}}}}"""
-JUDGE_MIN = float(os.environ.get("JUDGE_MIN", "7"))   # lowest of hook/clear/gripping a script needs to be filmed
+JUDGE_MIN = float(os.environ.get("JUDGE_MIN", "0"))   # 0 since 2026-12-21 (owner: «لا تشدد»): the best judged script is
+                                                      # always filmed; the judge only improves it
 JUDGE_ROUNDS = 3       # judge, rewrite, judge the rewrite, rewrite, judge again
 
 

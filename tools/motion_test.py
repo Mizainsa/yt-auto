@@ -46,7 +46,12 @@ def main():
     jobs = []
     for i, sc in enumerate(SCENES):
         t = time.time()
-        img = short.ms_draw(sc["img"], 777 + i)
+        prev = os.path.join(os.environ.get("MT_STILLS", ""), f"still_{i:02d}.png")
+        if os.environ.get("MT_STILLS") and os.path.exists(prev):     # the stills of an earlier test run
+            from PIL import Image
+            img = Image.open(prev).convert("RGB")
+        else:
+            img = short.ms_draw(sc["img"], 777 + i)
         img.save(os.path.join(OUT, f"still_{i:02d}.png"))
         b = io.BytesIO()
         img.save(b, "JPEG", quality=95)

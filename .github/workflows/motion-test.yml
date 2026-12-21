@@ -3,8 +3,14 @@ name: motion-test
 # Kaggle's free T4 x2 at 720x1280. Publishes nothing; the files stay one day in this run.
 on:
   workflow_dispatch:
+    inputs:
+      stills_run:
+        description: "Run id whose motion-test stills are reused (empty = draw new ones)"
+        required: false
+        default: ""
 permissions:
   contents: read
+  actions: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -28,10 +34,19 @@ jobs:
           echo "::add-mask::$v"
           echo "MODELSCOPE_TOKEN=$v" >> "$GITHUB_ENV"
           rm -rf "$d"
+      - name: Earlier stills
+        if: ${{ inputs.stills_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: motion-test
+          run-id: ${{ inputs.stills_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prev
       - name: Stills and motion
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           MT_OUT: ${{ runner.temp }}/mt_out
+          MT_STILLS: ${{ inputs.stills_run != '' && format('{0}/prev', runner.temp) || '' }}
         run: python tools/motion_test.py
       - uses: actions/upload-artifact@v4
         if: always()

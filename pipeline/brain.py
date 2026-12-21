@@ -353,7 +353,12 @@ before any picture is drawn. Check every item and FIX what fails (do not just co
 {title_check}
 8. Clean for families: no romance, no insults to nations, regions, tribes or groups, no swearing, no gore or
    violence, no real named people, nothing political or religious, no gambling.
-Board:
+9. Every line is understood on one hearing: it answers or follows the line before it, and every accusation or
+   surprise has a reason the viewer already knows. Cause and effect hold from the first line to the last. Rewrite
+   or replace a confusing line, a reply that does not answer, or a half-sentence.
+10. The objects a line names are exactly the ones its scene's "img" shows, and the same object stays the same
+   through the whole Short: fix the line or the "img" so they match.
+{source}Board:
 {board}
 Return ONLY JSON: {{"approved_changes":["<what you changed>"],"board":<the full corrected board, same schema>}}"""
 
@@ -597,6 +602,11 @@ def spell_fix(plan, err):
     return plan
 
 
+def hashtag_of(name):
+    """A series name as one hashtag: spaces become underscores and punctuation such as «؟» is dropped."""
+    return re.sub(r"[^\w]", "", name.replace(" ", "_"))
+
+
 # ------------------------------------------------------------------ critique (before publishing)
 CRITIQUE = """You are the strict quality checker of an Arabic YouTube Shorts story channel (stories, not comedy). Watch this
 finished Short completely (pictures, captions and sound). Its scenes in order, one picture per line:
@@ -646,12 +656,13 @@ def critique(video, plan_file, out_file):
 
 
 # ------------------------------------------------------------------ main
-def pick_idea(ev, cat, episode, rounds=3):
+def pick_idea(ev, cat, episode, rounds=3, note=None):
     """The best-scored new idea that repeats nothing the channel ever made. Repeats are rejected and the writer
-    invents again (told what was rejected), up to `rounds` times."""
+    invents again (told what was rejected), up to `rounds` times. note: this episode's story-library seed note."""
     rejected, idea_list = [], []
     for _ in range(rounds):
-        idea_list = sorted(ideas.invent(ev, text_generate, 3, category=cat, episode=episode, avoid=rejected),
+        idea_list = sorted(ideas.invent(ev, text_generate, 3, category=cat, episode=episode, avoid=rejected,
+                                        note=note),
                            key=lambda x: -float(x.get("score", 0) or 0))
         try:
             rep = ideas.repeats(idea_list, text_generate)
@@ -706,7 +717,11 @@ def main():
         except Exception as e:  # noqa: BLE001
             REPORT["errors"].append(f"watch {s['id']}: {str(e)[:200]}")
     REPORT["watched"] = analyses
-    idea, idea_list, rejected = pick_idea(ev, cat, episode)
+    seed = ideas.library_seed(series) if story else None      # story libraries: one never-used tale + way
+    if seed:
+        REPORT["seed"] = seed["key"]
+        log(f"library seed: {seed['key']} | {seed.get('title') or '-'}")
+    idea, idea_list, rejected = pick_idea(ev, cat, episode, note=seed["note"] if seed else None)
     REPORT["ideas"] = idea_list
     REPORT["rejected"] = rejected
     log(f"idea [{idea['category']}] {idea.get('trend')} | {idea['title']}")
@@ -723,6 +738,9 @@ def main():
                        f"series name, max 45 characters, a curiosity hook that does not give away the twist.")
         focus = (f"This is episode {episode} of the series «{series}»: {ideas.SERIES[series]['premise']} The story is "
                  f"THIS episode's NEW story from the idea.")
+        if seed:
+            focus = (f"This is episode {episode} of the series «{series}»: {ideas.SERIES[series]['premise']} The story "
+                     f"tells THIS episode's library tale, as given here:\n{seed['note']}\n")
         s1 = gemini([{"text": STORY_STAGE1.format(format=ideas.STORY_FORMAT, idea=json.dumps(idea, ensure_ascii=False),
                                                   watch=watch_txt, focus=focus, title_rule=title_rule)}],
                     TEXT_PREFS, 0.9, validate_story_stage1, tag="stage1")
@@ -736,13 +754,16 @@ def main():
         board = gemini([{"text": STORY_STAGE2.format(format=ideas.STORY_FORMAT, cast_lines=cast_lines, speakers=who,
                                                      script=json.dumps(s1, ensure_ascii=False),
                                                      place=idea.get("trend") or "the story's place",
-                                                     series_tag=series.replace(" ", "_"), title=s1["title"],
+                                                     series_tag=hashtag_of(series), title=s1["title"],
                                                      winner_tags=winner_tags, search_phrases=search_phrases)}],
                        TEXT_PREFS, 0.6, validate_board, tag="stage2")
         if len(board["scenes"]) != len(s1["lines"]):
             log(f"stage 2 made {len(board['scenes'])} scenes for {len(s1['lines'])} lines")
+        source = (f"11. This Short tells a tale from the channel's story library: keep its events and its way of "
+                  f"telling, and anything violent or not for families becomes something kind:\n{seed['note']}\n"
+                  if seed else "")
         rev = gemini([{"text": STORY_REVIEW.format(board=json.dumps(board, ensure_ascii=False), speakers=who,
-                                                   title_check=title_check)}], TEXT_PREFS,
+                                                   title_check=title_check, source=source)}], TEXT_PREFS,
                      0.3, validate_review, tag="review")
     else:
         if series:
@@ -754,7 +775,7 @@ def main():
                           f"{episode}:» in front), max 45 characters.")
             title_check = (f"9. The title will be shown as «{series} {episode}: …»: keep the board title WITHOUT the "
                            f"series name, max 45 characters, a curiosity hook that does not give away the turn.")
-            hashtag_rule = f", including #{series.replace(' ', '_')}"
+            hashtag_rule = f", including #{hashtag_of(series)}"
         else:
             cast_rule = "mostly سلطان and نوف; the others only for one or two lines if the situation needs them"
             focus = "The situation is about the trend named in the idea (say the game's name at least once)."
@@ -787,6 +808,7 @@ def main():
     board = guard.check(rev["board"], ask, log, REPORT)
     plan = proof_loop(to_plan(board, idea, hook, series, episode, cast))
     plan = guard.clean_tags(plan, ask, log, REPORT)
+    plan["seed"] = seed["key"] if seed else None   # saved with the episode (meta.json, data/history.jsonl)
     plan["outfit"] = None if story else (SCHOOL_OUTFIT if (series or cat) == "أيام المدرسة"
                                          else calendar_sa.outfit(ideas.today_sa()))
     if plan["outfit"]:

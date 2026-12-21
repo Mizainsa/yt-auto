@@ -28,15 +28,21 @@ PIP = ("diffusers==0.43.0 peft==0.22.0 bitsandbytes==0.51.0 faster-whisper==1.2.
 
 CAPTIONS = ["captions/package.json", "captions/package-lock.json", "captions/tsconfig.json",
             "captions/src/index.ts", "captions/src/Root.tsx", "captions/src/Captions.tsx"]
+# From the repository root: the story libraries, their picker and the permanent episode history. They land beside
+# the pipeline files, where ideas.library_seed() and ideas.history_path() look for them; a missing one is skipped
+# (then the library series use the normal story ideas).
+ROOT_FILES = ["story_library.py", "library/world.jsonl.gz", "library/legend.jsonl.gz", "library/arab.jsonl.gz",
+              "library/make.jsonl.gz", "data/history.jsonl"]
 
 
 def pack():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for f in FILES + CAPTIONS:
-            info = tar.gettarinfo(os.path.join(ROOT, "pipeline", f), arcname=f)
+        for path, name in [(os.path.join(ROOT, "pipeline", f), f) for f in FILES + CAPTIONS] + \
+                          [(os.path.join(ROOT, f), f) for f in ROOT_FILES if os.path.exists(os.path.join(ROOT, f))]:
+            info = tar.gettarinfo(path, arcname=name)
             info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
-            with open(os.path.join(ROOT, "pipeline", f), "rb") as fh:
+            with open(path, "rb") as fh:
                 tar.addfile(info, fh)
     return buf.getvalue()
 

@@ -169,11 +169,71 @@ SERIES = {
                    "rain, the school holiday, a long weekend, a family trip) — pick the one that fits the date "
                    "given; any family, any city. " + _NEW,
         "seeds": ["قصص رمضان", "قصص العيد", "اجازة العائلة"]},
+    # Library series (owner, 2026-12-19): every episode gets one never-used entry + way of telling it from the story
+    # libraries (library/*.jsonl.gz through story_library.pick_seed, see library_seed()); with no library they fall
+    # back to the normal story ideas.
+    "حكايات": {
+        "story": True, "library": "story",
+        "premise": "Each episode tells ONE tale picked for it from the channel's story library (world tales and "
+                   "fables, legends, Arab tales, Juha and proverbs), in the way of telling given with it.",
+        "seeds": ["حكايات", "قصص عالمية", "حكايات شعبية", "قصص جحا", "أساطير"]},
+    "كيف يصنع؟": {
+        "story": True, "library": "make",
+        "premise": "Each episode shows how ONE thing from the channel's library is made, told as a short story in "
+                   "the angle given with it; only well-known, certain steps, in their real order.",
+        "seeds": ["كيف يصنع", "طريقة صنع", "كيف تصنع الأشياء", "مصنع من الداخل"]},
 }
-# The order the tracks come round (two videos a day, twelve runs): the channel is general (owner, 2026-12-19) —
-# daily life of the kid and the family at home (half of the runs), the game trend twice, and stories.
-TRACKS = ["حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "قصص من العالم", "أخوي الصغير", "قصص الشارع",
-          "أنا وأبوي", "حكاية من التاريخ", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة"]
+# The order the tracks come round (two videos a day, 24 runs = 12 days): the channel is general (owner, 2026-12-19) —
+# daily life of the kid and the family at home (half of the runs), the game trend four times, and eight stories:
+# three library tales, one «how it is made», history twice, the street and the world.
+TRACKS = ["حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "حكايات", "أخوي الصغير", "قصص الشارع",
+          "أنا وأبوي", "كيف يصنع؟", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة",
+          "حكايات", "أنا وأمي", TREND_TRACK, "قصص من العالم", "أخوي الصغير", "حكاية من التاريخ",
+          "أنا وأبوي", "حكايات", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة"]
+
+# ------------------------------------------------------------------ story libraries (story_library.py)
+_HERE = _Path(__file__).resolve().parent
+HISTORY_FILE = "data/history.jsonl"     # the permanent episode list on main (tools/collect.py adds each video)
+
+
+def history_path():
+    """data/history.jsonl next to the repository root (GitHub run) or next to this file (Colab/Kaggle package)."""
+    for p in (os.environ.get("HISTORY_FILE"), _HERE.parent / HISTORY_FILE, _HERE / HISTORY_FILE):
+        if p and _Path(p).exists():
+            return _Path(p)
+    return None
+
+
+def past_seed_keys() -> list[str]:
+    """The library seed keys of ALL past episodes, newest first, from the permanent history (never cut short)."""
+    path, keys = history_path(), []
+    if path:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = _json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and row.get("seed"):
+                keys.append(row["seed"])
+    return keys[::-1]
+
+
+def library_seed(series: str) -> dict | None:
+    """One never-used library entry + way of telling it for a library series ({"key","note","title"}), or None (not
+    a library series, or no library here): then the episode uses the normal story ideas. Never stops an episode."""
+    kind = (SERIES.get(series) or {}).get("library")
+    if not kind:
+        return None
+    import sys
+    for d in (str(_HERE.parent), str(_HERE)):        # story_library.py: repository root, or beside this file
+        if d not in sys.path:
+            sys.path.append(d)
+    try:
+        import story_library
+        return story_library.pick_seed(kind, past_seed_keys(), random.Random())
+    except Exception as e:  # noqa: BLE001
+        print(f"story library unavailable ({str(e)[:160]}): normal story ideas", flush=True)
+        return None
 
 # The channel id never changes when the name or handle does (renamed to رانكد / @rankedksa on 2026-12-14).
 CHANNEL = os.environ.get("CHANNEL_ID", "UCr2Di-slODd5csz8aO2ANow")
@@ -585,7 +645,9 @@ STORY_FORMAT = (
     "tragedy or crime. PURE STORY: no lesson said out loud, no moral, no advice, no question to the audience "
     "inside the story. Clean for families: no romance, no insults to nations, regions, tribes or groups, no "
     "swearing, no gore or violence, nothing political or religious, no gambling. History stories get the era's "
-    "clothes, places and objects right but never present an invented event as a true historical fact."
+    "clothes, places and objects right but never present an invented event as a true historical fact. A tale "
+    "from the channel's story library keeps its events and the way of telling given with it, and its traditional "
+    "folk characters (like جحا، السندباد، علي بابا) may keep their names, since they are not real people."
 )
 
 
@@ -866,9 +928,10 @@ def chart_lines(ev: dict) -> dict:
 
 
 def build_prompt(ev: dict, used_titles: list[str], n: int, cats: list[str] | None = None,
-                 series: str | None = None, episode: int | None = None, avoid: list[dict] | None = None) -> str:
+                 series: str | None = None, episode: int | None = None, avoid: list[dict] | None = None,
+                 note: str | None = None) -> str:
     if series:
-        return series_prompt(ev, used_titles, n, series, episode or 1, avoid)
+        return series_prompt(ev, used_titles, n, series, episode or 1, avoid, note)
     cats = cats or pick_categories(n)
     fresh = "\n".join(f"- {s['views']:,} views in {s['age_days']:.0f} days ({s['per_day'] or 0:,}/day): {s['title']}"
                       for s in ev.get("fresh_shorts", [])[:30]) or "- (none)"
@@ -948,7 +1011,7 @@ alike. Return ONLY JSON:
 
 
 def story_prompt(ev: dict, used_titles: list[str], n: int, series: str, episode: int,
-                 avoid: list[dict] | None = None) -> str:
+                 avoid: list[dict] | None = None, note: str | None = None) -> str:
     """Ideas for a story series, led by the Arabic story Shorts that win right now (the series' own searches)."""
     sr = SERIES[series]
     outl = "\n".join(f"- {s['outlier']}x its channel's usual views ({s['views']:,} vs {s['channel_median']:,}): "
@@ -960,13 +1023,24 @@ def story_prompt(ev: dict, used_titles: list[str], n: int, series: str, episode:
     done = "\n".join(f"- {t}" for _, t in series_titles(series, used_titles)) or "- (this is the first episode)"
     used = past_block(past_ideas(), avoid)
     today = calendar_sa.describe(today_sa())
+    source = f"\nTHIS EPISODE'S TALE FROM THE STORY LIBRARY (tell THIS one, in this way):\n{note}\n" if note else ""
+    if note:
+        task = (f"TASK: invent {n} DIFFERENT ideas for episode {episode} that all tell THIS episode's library tale "
+                f"above in its way of telling: each keeps its events (changed only where the way of telling says), "
+                f"differs in where it starts, who leads and the hooking first line, and ends with a twist in the last "
+                f"line.")
+    else:
+        task = (f"TASK: invent {n} DIFFERENT story ideas for episode {episode} of this series. Each has a place (and an "
+                f"era for history), 1-3 invented or unnamed characters, a first line that makes people stop scrolling, "
+                f"a problem that grows fast, a clever or surprising way out and a twist in the last line. Not a comedy: no "
+                f"jokes written for laughs; the pull is curiosity, suspense and the surprise.")
     return f"""You are the head writer of a YouTube Shorts story channel.
 {STORY_FORMAT}
 
 STORY SERIES «{series}», episode {episode}.
 Today's date (use it only if this series is about seasons and occasions): {today}
 Premise of the series: {sr['premise']}
-
+{source}
 Arabic story Shorts that beat their own channel's usual views the most right now (their STORY worked, not the
 channel's fame — learn what kind of story, hook and twist viewers want; never copy one):
 {outl}
@@ -986,10 +1060,7 @@ Episodes already made in this series (do NOT repeat their story, place, people o
 Every idea already made on the channel (title — situation / twist). Do NOT repeat any of them:
 {used}
 
-TASK: invent {n} DIFFERENT story ideas for episode {episode} of this series. Each has a place (and an era for
-history), 1-3 invented or unnamed characters, a first line that makes people stop scrolling, a problem that grows
-fast, a clever or surprising way out and a twist in the last line. Not a comedy: no jokes written for laughs;
-the pull is curiosity, suspense and the surprise. Return ONLY JSON:
+{task} Return ONLY JSON:
 {{"ideas":[{{"category":"{series}","trend":"<the place and era, e.g. a palace in ancient China>",
 "game":"بدون","subject":"<the story in 2-5 words>",
 "title":"<Arabic curiosity title in white Saudi colloquial, max 45 chars, without the series name; it will be prefixed>",
@@ -1001,10 +1072,10 @@ the pull is curiosity, suspense and the surprise. Return ONLY JSON:
 
 
 def series_prompt(ev: dict, used_titles: list[str], n: int, series: str, episode: int,
-                  avoid: list[dict] | None = None) -> str:
+                  avoid: list[dict] | None = None, note: str | None = None) -> str:
     sr = SERIES[series]
     if sr.get("story"):
-        return story_prompt(ev, used_titles, n, series, episode, avoid)
+        return story_prompt(ev, used_titles, n, series, episode, avoid, note)
     games = "\n".join(f"- {k}: " + " | ".join(v[:6]) for k, v in ev.get("autocomplete", {}).items() if v) or "- (none)"
     ch = chart_lines(ev)
     games += f"\n- Roblox chart in Saudi Arabia now:\n{ch['roblox']}\n- top phone games in Saudi Arabia: {ch['ios']}"
@@ -1062,12 +1133,13 @@ def _validate(n: int):
 
 
 def invent(ev: dict, generate, n: int = 3, category: str | None = None, episode: int | None = None,
-           avoid: list[dict] | None = None) -> list[dict]:
+           avoid: list[dict] | None = None, note: str | None = None) -> list[dict]:
     """generate(prompt, temperature=..., validate=...) -> parsed JSON (brain.text_generate).
-    category may be a sketch angle (trend of the day) or a series name (then episode is its number)."""
+    category may be a sketch angle (trend of the day) or a series name (then episode is its number); note is the
+    story-library seed note of this episode (story_library.pick_seed), carried into the prompt as it is."""
     series = category if category in SERIES else None
     cats = [category] * n if category else pick_categories(n)
-    data = generate(build_prompt(ev, history(), n, cats, series, episode, avoid), temperature=0.9,
+    data = generate(build_prompt(ev, history(), n, cats, series, episode, avoid, note), temperature=0.9,
                     validate=_validate(n))
     ideas = data["ideas"][:n]
     if category:

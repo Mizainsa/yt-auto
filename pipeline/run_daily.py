@@ -162,6 +162,7 @@ def main():
             "made_for_kids": False, "altered_or_synthetic": True, "language": "ar",
             "script": [sc["say"] for sc in plan["scenes"]],
             "voice_check_cer": round(sum(h["cer"] for h in heard) / len(heard), 3) if heard else None,
+            "seed": plan.get("seed"),
             "dialect_ok": plan.get("dialect_ok", []),
             "review": review}
     json.dump(meta, open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

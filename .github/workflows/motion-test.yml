@@ -1,0 +1,41 @@
+name: motion-test
+# Motion quality test (owner, 2026-12-21): two reel-style scenes, Z-Image stills on ModelScope, Wan2.2-I2V-A14B on
+# Kaggle's free T4 x2 at 720x1280. Publishes nothing; the files stay one day in this run.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q kaggle==2.2.5 six==1.17.0 requests==2.34.2 numpy pillow
+      - name: Image service key (from the private Kaggle dataset)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          d="$RUNNER_TEMP/ik"
+          kaggle datasets download wondervault/ranked-image-keys -p "$d" --unzip -q >/dev/null 2>&1 || true
+          v="$(tr -d '\r\n' < "$d/modelscope_token.txt")"
+          echo "::add-mask::$v"
+          echo "MODELSCOPE_TOKEN=$v" >> "$GITHUB_ENV"
+          rm -rf "$d"
+      - name: Stills and motion
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          MT_OUT: ${{ runner.temp }}/mt_out
+        run: python tools/motion_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motion-test
+          path: ${{ runner.temp }}/mt_out
+          retention-days: 1

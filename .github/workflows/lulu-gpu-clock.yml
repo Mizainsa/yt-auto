@@ -1,0 +1,30 @@
+# Backup clock for the lulu-gpu helper when GitHub's own schedule does not fire: asks for a tick every 30 minutes for
+# about five and a half hours, then starts a fresh clock (GITHUB_TOKEN may start workflow_dispatch runs).
+name: lulu-gpu-clock
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: lulu-gpu-clock
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Tick every 30 minutes, then hand over to a fresh clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          end=$(( $(date +%s) + 300*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            gh api -X POST "repos/$REPO/actions/workflows/lulu-gpu.yml/dispatches" -f ref=main && echo "tick asked $(date -u +%T)" || echo "tick request failed"
+            sleep 1800
+          done
+          gh api -X POST "repos/$REPO/actions/workflows/lulu-gpu-clock.yml/dispatches" -f ref=main && echo "next clock started"

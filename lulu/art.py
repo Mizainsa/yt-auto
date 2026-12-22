@@ -22,8 +22,25 @@ BANNER = (WIDE + "a playful YouTube channel banner. In the exact center, big bol
           "edges")
 
 
+WIDE_BANNER = (WIDE + "an ultra-wide YouTube channel banner strip. In the center, big bold rounded colorful 3D cartoon "
+               "title letters on one line that read \"Lulu's Little Mischief\". On the left, " + LOOKS["LULU"] + ", "
+               "waist-up, waving with a paintbrush and a cheeky grin, her whole head with the bows inside the frame. "
+               "On the right, " + LOOKS["BISCUIT"] + ", head and shoulders, smiling, his whole head inside the frame. "
+               "Soft pastel sky-blue wall with a few colorful paint splashes behind them")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if os.environ.get("ART_KIND") == "wide":
+        for k in range(6):
+            for size in ("2048x560", "1920x528", "1792x496"):
+                try:
+                    draw_retry(WIDE_BANNER, 701 + k, size, tries=2).save(os.path.join(OUT, f"wide_{k}.png"))
+                    log(f"wide {k}: {size}")
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log(f"wide {size}: {str(e)[:200]}")
+        return
     for k in range(4):
         draw_retry(PROFILE, 901 + k, "1024x1024").save(os.path.join(OUT, f"profile_{k}.png"))
         log(f"profile {k}")

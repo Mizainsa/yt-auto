@@ -2,7 +2,12 @@
 name: lulu-art
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "empty = profiles and banners, wide = one-line wide banners"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -31,6 +36,7 @@ jobs:
       - name: Draw
         env:
           ART_OUT: ${{ runner.temp }}/art
+          ART_KIND: ${{ inputs.kind }}
         run: python lulu/art.py
       - uses: actions/upload-artifact@v4
         if: always()

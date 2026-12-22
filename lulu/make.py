@@ -254,8 +254,8 @@ def main():
         path = os.path.join(WORK, f"still_{i:02d}.png")
         img.save(path)
         stills.append(path)
-        b = io.BytesIO()
-        img.save(b, "JPEG", quality=95)
+        b = io.BytesIO()          # the motion model's own input size keeps the Kaggle script small
+        img.resize((480, 832), Image.LANCZOS).save(b, "JPEG", quality=93)
         motion = (expand(s["motion"], short=True) + ". Pixar-style 3D animation, smooth natural motion, the same "
                   "characters with the same faces and clothes, the same room, no text")
         jobs.append({"i": i, "prompt": motion, "img": base64.b64encode(b.getvalue()).decode()})

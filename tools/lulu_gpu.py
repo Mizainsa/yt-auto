@@ -35,6 +35,26 @@ def get(url, binary=False):
         raise
 
 
+def own_manifest():
+    """This helper's own manifest straight from the GitHub API (no CDN cache, so a running Kaggle job is never
+    pushed twice); raw file as a fallback."""
+    token = os.environ.get("GH_TOKEN")
+    if token:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/Mizainsa/yt-auto/contents/manifest.json?ref=lulu-gpu",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github.raw"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            log(f"manifest via API: {e.code}; raw file instead")
+        except Exception as e:  # noqa: BLE001
+            log(f"manifest via API: {e}; raw file instead")
+    return get(OWN_RAW + "manifest.json")
+
+
 def kaggle(*args, timeout=600):
     r = subprocess.run(["kaggle", *args], capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout + r.stderr).strip()
@@ -86,7 +106,7 @@ def main():
         return
     pending = json.loads(raw)
     key = f"{pending['id']}#{pending.get('attempt', 1)}"
-    mraw = get(OWN_RAW + "manifest.json")
+    mraw = own_manifest()
     manifest = json.loads(mraw) if mraw else {}
     if manifest.get("key") != key:
         push(pending["jobs"])

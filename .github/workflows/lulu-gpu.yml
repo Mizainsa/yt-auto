@@ -1,0 +1,46 @@
+# GPU helper for the separate channel Lulu's Little Mischief (Mizainsa/lulu-shorts). Owner's decision 2026-12-22:
+# that channel uses this account's Kaggle GPU only. Reads its job, runs it on Kaggle (wondervault/lulu-motion),
+# and hands the pictures and clips back on the branch lulu-gpu. Touches nothing of this repository's own channel.
+name: lulu-gpu
+
+on:
+  schedule:
+    - cron: "53 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: lulu-gpu
+  cancel-in-progress: false
+
+permissions:
+  contents: write    # the lulu-gpu branch
+
+jobs:
+  gpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q kaggle==2.2.5 six==1.17.0 requests==2.34.2
+      - name: Run the Lulu job on Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GPU_OUT: ${{ runner.temp }}/gpu_out
+        run: python tools/lulu_gpu.py
+      - name: Hand the result back (branch lulu-gpu)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          o="$RUNNER_TEMP/gpu_out"
+          [ -f "$o/PUBLISH" ] || { echo "nothing new"; exit 0; }
+          rm -f "$o/PUBLISH"
+          cd "$o"
+          git init -q -b lulu-gpu
+          git add -A
+          git -c user.name="lulu-gpu" -c user.email="lulu-gpu@users.noreply.github.com" commit -qm "lulu-gpu $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lulu-gpu
+          echo "branch lulu-gpu updated"

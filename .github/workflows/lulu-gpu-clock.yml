@@ -22,6 +22,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          # GitHub switches off the hourly schedule of a quiet public repository after 60 days: keep it on
+          gh api -X PUT "repos/$REPO/actions/workflows/lulu-gpu.yml/enable" && echo "hourly schedule on" || true
           end=$(( $(date +%s) + 300*60 ))
           while [ "$(date +%s)" -lt "$end" ]; do
             gh api -X POST "repos/$REPO/actions/workflows/lulu-gpu.yml/dispatches" -f ref=main && echo "tick asked $(date -u +%T)" || echo "tick request failed"

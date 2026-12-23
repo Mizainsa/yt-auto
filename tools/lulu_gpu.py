@@ -16,7 +16,7 @@ LULU_RAW = "https://raw.githubusercontent.com/Mizainsa/lulu-shorts/"
 OWN_RAW = "https://raw.githubusercontent.com/Mizainsa/yt-auto/lulu-gpu/"
 KERNEL = "wondervault/lulu-motion"
 BUDGET = 4.0 * 3600
-GIVE_UP_HOURS = 30
+GIVE_UP_HOURS = 12        # Kaggle stops a kernel after 12 h: a job still "running" by then is pushed again
 OUT = os.environ.get("GPU_OUT", "gpu_out")
 
 
@@ -126,9 +126,15 @@ def main():
     if st == "unknown":
         return
     d = tempfile.mkdtemp()
-    code, out = kaggle("kernels", "output", KERNEL, "-p", d, timeout=1500)
+    try:
+        code, out = kaggle("kernels", "output", KERNEL, "-p", d, timeout=1500)
+    except subprocess.TimeoutExpired:
+        code, out = 1, "download timed out"
     if code != 0:
         log(f"kaggle output: {out[-300:]}")
+        if age < GIVE_UP_HOURS:          # a failed download is tried again on the next run, not handed back half
+            log("download failed: the next run tries again")
+            return
     done = json.load(open(os.path.join(d, "done.json"))) if os.path.exists(os.path.join(d, "done.json")) else {}
     write({"key": key, "status": "done", "kaggle": st, "secs": done.get("secs"), "drawn": done.get("drawn", []),
            "clips": sorted(done.get("clips", {})), "failed": json.dumps(done.get("failed", {}))[:1500],

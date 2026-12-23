@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: write    # the lulu-gpu branch
+  actions: write     # restart the backup clock (lulu-gpu-clock.yml) if it has stopped
 
 jobs:
   gpu:
@@ -45,3 +46,19 @@ jobs:
           git -c user.name="lulu-gpu" -c user.email="lulu-gpu@users.noreply.github.com" commit -qm "lulu-gpu $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lulu-gpu
           echo "branch lulu-gpu updated"
+      - name: Keep the backup clock alive (restart it if it has stopped)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/${GITHUB_REPOSITORY}/actions/workflows"
+          live=0
+          for s in in_progress queued; do
+            n=$(gh api "$api/lulu-gpu-clock.yml/runs?status=$s&per_page=1" --jq .total_count 2>/dev/null || echo 0)
+            live=$((live + ${n:-0}))
+          done
+          if [ "$live" -gt 0 ]; then
+            echo "backup clock running"
+          else
+            gh api -X POST "$api/lulu-gpu-clock.yml/dispatches" -f ref=main && echo "backup clock had stopped: restarted"
+          fi

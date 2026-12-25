@@ -1,0 +1,88 @@
+{
+ "drawn": [
+  "s00",
+  "s01",
+  "s02",
+  "s03",
+  "s04",
+  "s05"
+ ],
+ "clips": {
+  "0": {
+   "i": 0,
+   "tries": {},
+   "loaded_s": 217,
+   "made_s": 1007,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 44,
+   "ok": true,
+   "secs": 1271
+  },
+  "1": {
+   "i": 1,
+   "tries": {},
+   "loaded_s": 96,
+   "made_s": 1009,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 46,
+   "ok": true,
+   "secs": 1154
+  },
+  "2": {
+   "i": 2,
+   "tries": {},
+   "loaded_s": 95,
+   "made_s": 1007,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 48,
+   "ok": true,
+   "secs": 1153
+  },
+  "3": {
+   "i": 3,
+   "tries": {},
+   "loaded_s": 100,
+   "made_s": 1011,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 47,
+   "ok": true,
+   "secs": 1161
+  },
+  "4": {
+   "i": 4,
+   "tries": {},
+   "loaded_s": 101,
+   "made_s": 1012,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 46,
+   "ok": true,
+   "secs": 1162
+  },
+  "5": {
+   "i": 5,
+   "tries": {},
+   "loaded_s": 101,
+   "made_s": 1015,
+   "peak_gb": 14.0,
+   "size": "480x832",
+   "frames": 81,
+   "upscaled_s": 46,
+   "ok": true,
+   "secs": 1164
+  }
+ },
+ "failed": {},
+ "drawn_s": 1026,
+ "secs": 8343,
+ "encoded_s": 1153
+}

@@ -1,0 +1,276 @@
+{
+ "updated_at": "2026-12-26T14:47+03:00",
+ "today": {
+  "state": "none",
+  "warnings": []
+ },
+ "colab_seen": [
+  50013671508,
+  50015171026,
+  50038691926,
+  50109722189,
+  50283153742,
+  50345836597,
+  50479933407,
+  50515242857,
+  50617231601,
+  50622048472,
+  50654614901,
+  50672156127,
+  50678959861,
+  50787134936,
+  50798292517,
+  50800061326,
+  50802154234,
+  50814995938,
+  50816246585,
+  50827573562,
+  50854129668,
+  51041899998,
+  51118616641,
+  51317059249,
+  51390269732,
+  51572128426,
+  51631249902,
+  51775353129,
+  51819416832,
+  51938963555
+ ],
+ "tries": {},
+ "channel": {
+  "count": 16,
+  "titles": [
+   "قوانين بيتنا الغريبة 3: سر الزنوبة المقلوبة عند الباب 🩴",
+   "كيف يصنع؟ 1: وردة ماليزية نهايتها الغرق! 🌸",
+   "أخوي الصغير 3: فهود والستريك الضايع",
+   "بوت كلاش الخارق جلط نوف! 🤖",
+   "أنا وأمي 1: لو خسرت هالدور بتضيع أجهزتي",
+   "حكايات 2: ذكاء الأب أنقذ السوني!",
+   "أيام المدرسة 2: جهازي بيحترق والسبب نوف!",
+   "نوف ضد سلطان 1: سلطان تورط بكرسي المساعد",
+   "وش جاب صوت الطق في صالتنا؟! 😱",
+   "قوانين بيتنا الغريبة 2: ممنوع تلمس كتاب المودم!"
+  ],
+  "links": {
+   "قوانين بيتنا الغريبة 3: سر الزنوبة المقلوبة عند الباب 🩴": "https://youtube.com/shorts/Ov6pIA8ZljQ",
+   "كيف يصنع؟ 1: وردة ماليزية نهايتها الغرق! 🌸": "https://youtube.com/shorts/X6ckLhJwDXo",
+   "أخوي الصغير 3: فهود والستريك الضايع": "https://youtube.com/shorts/KmTCi2i7lcU",
+   "بوت كلاش الخارق جلط نوف! 🤖": "https://youtube.com/shorts/R5GxVYwf_x0",
+   "أنا وأمي 1: لو خسرت هالدور بتضيع أجهزتي": "https://youtube.com/shorts/Wn7T7tl0Pc8",
+   "حكايات 2: ذكاء الأب أنقذ السوني!": "https://youtube.com/shorts/xlinaqJd5MU",
+   "أيام المدرسة 2: جهازي بيحترق والسبب نوف!": "https://youtube.com/shorts/Z0ti7SjcbcQ",
+   "نوف ضد سلطان 1: سلطان تورط بكرسي المساعد": "https://youtube.com/shorts/Hg_48M4ND1o",
+   "وش جاب صوت الطق في صالتنا؟! 😱": "https://youtube.com/shorts/wljVCVX5_BA",
+   "قوانين بيتنا الغريبة 2: ممنوع تلمس كتاب المودم!": "https://youtube.com/shorts/lXR7AOl2pzg"
+  }
+ },
+ "quota": {
+  "resource": "GPU",
+  "used": "0.00h",
+  "remaining": "30.00h",
+  "total": "30.00h",
+  "refreshAt": "2027-01-02T00:00:00+00:00"
+ },
+ "minutes": {
+  "used": 6433,
+  "limit": null
+ },
+ "control": {
+  "paused": false,
+  "auto_publish": true
+ },
+ "history": [
+  {
+   "date": "2026-12-22",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-22",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-22T17:08:32+00:00",
+   "title": "نوف ضد سلطان 1: سلطان تورط بكرسي المساعد",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "result"
+  },
+  {
+   "date": "2026-12-22",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-23",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-23",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-23T11:08:30+00:00",
+   "title": "أيام المدرسة 2: جهازي بيحترق والسبب نوف!",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "irony"
+  },
+  {
+   "date": "2026-12-23",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-23",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-23T17:09:20+00:00",
+   "title": "حكايات 2: ذكاء الأب أنقذ السوني!",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "story"
+  },
+  {
+   "date": "2026-12-23",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-24",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-24",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-24T11:08:35+00:00",
+   "title": "أنا وأمي 1: لو خسرت هالدور بتضيع أجهزتي",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "challenge"
+  },
+  {
+   "date": "2026-12-24",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-24",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-24T17:09:03+00:00",
+   "title": "بوت كلاش الخارق جلط نوف! 🤖",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "cold_open"
+  },
+  {
+   "date": "2026-12-24",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-25",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-25",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-25T11:08:20+00:00",
+   "title": "أخوي الصغير 3: فهود والستريك الضايع",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "result"
+  },
+  {
+   "date": "2026-12-25",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-25",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-25T17:08:28+00:00",
+   "title": "كيف يصنع؟ 1: وردة ماليزية نهايتها الغرق! 🌸",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "story"
+  },
+  {
+   "date": "2026-12-25",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-26",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-26",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-26T11:08:46+00:00",
+   "title": "قوانين بيتنا الغريبة 3: سر الزنوبة المقلوبة عند الباب 🩴",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "rule"
+  },
+  {
+   "date": "2026-12-26",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  }
+ ]
+}

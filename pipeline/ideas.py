@@ -719,7 +719,8 @@ def hook_type(day=None, slot=None) -> str:
 
 LEARN_MIN = 10          # published videos at least LEARN_AGE days old before the views steer the tracks
 LEARN_AGE = 2
-TREND_MIN = 2           # the trend of the day keeps at least 2 of every 10 videos
+TREND_MIN = 4           # the trend of the day keeps at least 4 of every 10 videos (it wins most often: 2026-12-27)
+PAUSE_DAYS = 10         # a track with 2+ measured videos and no win sits out, and is tried again after this many days
 TRACK_WHY = {"why": "rotation"}
 
 
@@ -768,9 +769,16 @@ def learned_track(base: str) -> str:
             and last != TREND_TRACK:
         TRACK_WHY.update(why="trend quota", median=med, score=score)
         return TREND_TRACK
-    draws = {t: random.betavariate(*score[t]) for t in dict.fromkeys(TRACKS) if t != last}
+    last_day = {}
+    for r in rows:
+        last_day[track_of(r)] = max(last_day.get(track_of(r), -1), -age(r))
+    paused = {t for t in score if score[t][0] == 1 and score[t][1] >= 3          # no win in 2+ measured videos
+              and -last_day.get(t, -10**6) < PAUSE_DAYS}                       # and tried within PAUSE_DAYS
+    pool = [t for t in dict.fromkeys(TRACKS) if t != last and t not in paused] or \
+        [t for t in dict.fromkeys(TRACKS) if t != last]
+    draws = {t: random.betavariate(*score[t]) for t in pool}
     pick = max(draws, key=draws.get)
-    TRACK_WHY.update(why="learned from views", median=med, score=score,
+    TRACK_WHY.update(why="learned from views", median=med, score=score, paused=sorted(paused),
                      draws={t: round(v, 3) for t, v in draws.items()})
     return pick
 

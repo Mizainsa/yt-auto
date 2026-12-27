@@ -75,6 +75,13 @@ CATEGORIES = {
     "تحدي الإخوان": ["تحدي ببجي", "تحدي ماين كرافت"],
     "البنات والقيمنق": ["بنت قيمر", "قيمر بنت سعودية"],
 }
+# The skins engine (owner, 2026-12-27): every skin video is built on what is trending TODAY — the skins that
+# entered Fortnite's Item Shop today (fortnite-api.com, live) and the skin Shorts and searches rising on YouTube in
+# Saudi Arabia this week. Nothing is written in by hand.
+SKIN_TRACK = "سكنات الترند"
+SKIN_CAT = "سكن الترند"
+SKIN_SEEDS = ["سكن", "سكنات", "سكن جديد", "سكنات فورت نايت", "سكن روبلوكس"]
+SKIN_MIN = 2            # at least 2 of every 10 videos are skin videos
 # Generic seeds: their autocomplete names the games, updates and seasons that are rising this week.
 TREND_SEEDS = ["تحديث", "سيزون جديد", "لعبة جديدة", "قيمنق", "روبلوكس", "فورت نايت", "ماين كرافت",
                "ببجي", "فري فاير", "براول ستارز", "كلاش رويال", "فيفا", "قراند"]
@@ -186,7 +193,7 @@ SERIES = {
 # The order the tracks come round (two videos a day, 24 runs = 12 days): the channel is general (owner, 2026-12-19) —
 # daily life of the kid and the family at home (half of the runs), the game trend four times, and eight stories:
 # three library tales, one «how it is made», history twice, the street and the world.
-TRACKS = ["حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "حكايات", "أخوي الصغير", "قصص الشارع",
+TRACKS = [SKIN_TRACK, "حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "حكايات", "أخوي الصغير", "قصص الشارع",
           "أنا وأبوي", "كيف يصنع؟", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة",
           "حكايات", "أنا وأمي", TREND_TRACK, "قصص من العالم", "أخوي الصغير", "حكاية من التاريخ",
           "أنا وأبوي", "حكايات", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة"]
@@ -467,6 +474,60 @@ def fortnite_now() -> dict:
     return {"version": version, "news": news[:6]}
 
 
+def fortnite_shop() -> dict:
+    """Today's Fortnite Item Shop outfits in Arabic (fortnite-api.com, no key): the ones that came in today first."""
+    r = requests.get("https://fortnite-api.com/v2/shop", params={"language": "ar"}, headers=UA, timeout=30)
+    r.raise_for_status()
+    data = r.json().get("data") or {}
+    today = str(data.get("date") or "")[:10]
+    seen, new, rest = set(), [], []
+    for e in data.get("entries") or []:
+        for it in e.get("brItems") or []:
+            name = (it.get("name") or "").strip()
+            if (it.get("type") or {}).get("value") != "outfit" or not name or name in seen:
+                continue
+            seen.add(name)
+            row = {"name": name, "set": ((e.get("layout") or {}).get("name") or "").strip(),
+                   "price": e.get("finalPrice"), "leaves": str(e.get("outDate") or "")[:10]}
+            (new if str(e.get("inDate") or "")[:10] == today else rest).append(row)
+    return {"date": today, "new_today": new[:15], "in_shop": rest[:25]}
+
+
+_SKIN_WORD = re.compile(r"سكن|سكين|skin|outfit|اوتفت", re.I)
+
+
+def skin_trends(pause: float = 0.6) -> dict:
+    """The skins trending today: Fortnite's shop (new today), what Saudis type about skins on YouTube, and the
+    Arabic skin Shorts of the last 14 days, fastest first. About 8 searches; failures are named in errors."""
+    out = {"shop": {}, "autocomplete": {}, "shorts": [], "errors": []}
+    try:
+        out["shop"] = fortnite_shop()
+    except Exception as e:  # noqa: BLE001
+        out["errors"].append(f"fortnite shop: {str(e)[:160]}")
+    for q in SKIN_SEEDS:
+        try:
+            out["autocomplete"][q] = [x for x in suggest(q) if _AR.search(x) or "skin" in x.lower()][:8]
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"suggest '{q}': {str(e)[:120]}")
+        time.sleep(pause)
+    queries = ["سكن جديد فورت نايت", "سكنات فورت نايت الجديدة", "سكن روبلوكس جديد"]
+    queries += [v[0] for v in out["autocomplete"].values() if v][:3]
+    queries += [f"سكن {x['name']} فورت نايت" for x in (out["shop"].get("new_today") or [])[:2]]
+    found: dict[str, dict] = {}
+    for q in dict.fromkeys(queries):
+        try:
+            for it in shorts_search(q):
+                if _AR.search(it["title"]) and _SKIN_WORD.search(it["title"]) \
+                        and (it["age_days"] or 999) <= 14 and it["views"] >= 300:
+                    if it["id"] not in found or it["views"] > found[it["id"]]["views"]:
+                        found[it["id"]] = it
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"search '{q}': {str(e)[:120]}")
+        time.sleep(pause)
+    out["shorts"] = sorted(found.values(), key=lambda x: x["per_day"] or 0, reverse=True)[:15]
+    return out
+
+
 def ios_top_sa(n: int = 20) -> list[str]:
     """Top free games of the Saudi App Store today (Apple's RSS feed, no key)."""
     r = requests.get(f"https://itunes.apple.com/sa/rss/topfreeapplications/limit={n}/genre=6014/json",
@@ -538,12 +599,15 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
     About 35 YouTube searches; YouTube answers 403 to a machine that searches too much, so after three
     refusals in a row it waits once and then stops searching (autocomplete still carries the trends)."""
     if seeds is None:
-        seeds = list(dict.fromkeys(TREND_SEEDS + (CATEGORIES.get(category) or [])))
+        seeds = list(dict.fromkeys(TREND_SEEDS + (CATEGORIES.get(category)
+                                                  or (SKIN_SEEDS if category == SKIN_CAT else []))))
     errors: list[str] = []
     searched: dict[str, list[str]] = {}
     queries: list[str] = []
     charts, chart_errors = saudi_charts()
     errors += chart_errors
+    skins = skin_trends(pause)          # first, while YouTube still answers every search
+    errors += skins.pop("errors", [])
     for s in seeds:
         try:
             sug = [x for x in suggest(s) if _AR.search(x)]
@@ -594,7 +658,7 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
     except Exception as e:  # noqa: BLE001
         errors.append(f"steam: {e}")
         steam = []
-    ev = {"collected_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    ev = {"collected_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "skins": skins,
           "queries": len(dict.fromkeys(queries)), "autocomplete": searched,
           "fresh_shorts": fresh[:40], "hot_shorts": hot[:40], "proven_shorts": proven[:40],
           "outlier_shorts": outliers, "shorts_total": len(allv), "steam_top": steam, "google_trends_sa": trends,
@@ -604,7 +668,9 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
         f"Roblox SA {sum(len(v) for v in (charts.get('roblox_sa') or {}).values())}, "
         f"rising searches {sum(len(v) for v in (charts.get('yt_rising_sa') or {}).values())}, "
         f"Fortnite news {len((charts.get('fortnite') or {}).get('news') or [])}, "
-        f"App Store {len(charts.get('ios_top_sa') or [])}, outliers {len(outliers)}, {len(errors)} errors")
+        f"App Store {len(charts.get('ios_top_sa') or [])}, outliers {len(outliers)}, "
+        f"skins: {len((skins.get('shop') or {}).get('new_today') or [])} new in the Fortnite shop today, "
+        f"{len(skins.get('shorts') or [])} skin Shorts, {len(errors)} errors")
     return ev
 
 
@@ -734,6 +800,8 @@ def track_of(r: dict) -> str | None:
     for name in SERIES:
         if re.match(re.escape(name) + r"\s*\d+\s*[:：]", title):
             return name
+    if r.get("category") == SKIN_CAT:
+        return SKIN_TRACK
     if r.get("category") in CATEGORIES or (r.get("date") and not r.get("category")):
         return TREND_TRACK
     return None
@@ -765,6 +833,9 @@ def learned_track(base: str) -> str:
         score[track_of(r)][0 if r["views"] >= med else 1] += 1
     recent = [track_of(r) for r in rows][-10:]
     last = recent[-1] if recent else None
+    if SKIN_TRACK in TRACKS and recent.count(SKIN_TRACK) < SKIN_MIN and last != SKIN_TRACK:
+        TRACK_WHY.update(why="skins quota", median=med, score=score)
+        return SKIN_TRACK
     if TREND_TRACK in TRACKS and len(recent) >= 7 and recent.count(TREND_TRACK) < TREND_MIN \
             and last != TREND_TRACK:
         TRACK_WHY.update(why="trend quota", median=med, score=score)
@@ -787,7 +858,7 @@ def day_track(day=None, slot=None) -> str:
     """The story track of this run: TRACK in the environment; for a given day/slot the calendar rotation; for the
     run of now the rotation until enough videos are measured, then learned_track()."""
     forced = os.environ.get("TRACK", "").strip()
-    if forced in SERIES or forced == TREND_TRACK:
+    if forced in SERIES or forced in (TREND_TRACK, SKIN_TRACK):
         TRACK_WHY.update(why="forced")
         return forced
     base = TRACKS[_turn(day, slot) % len(TRACKS)]
@@ -952,9 +1023,26 @@ def build_prompt(ev: dict, used_titles: list[str], n: int, cats: list[str] | Non
     steam = "، ".join(ev.get("steam_top", [])) or "(none)"
     gtr = "\n".join(f"- {t['term']} ({t['traffic']})" for t in ev["google_trends_sa"][:20])
     ch = chart_lines(ev)
+    sk = ev.get("skins") or {}
+    shop = sk.get("shop") or {}
+    skins_block = (
+        "Fortnite Item Shop today (" + str(shop.get("date") or "?") + "), outfits that came in TODAY: " +
+        ("، ".join(f"{x['name']} ({x['set']}, {x['price']} V-Bucks)" for x in shop.get("new_today") or []) or "(none)") +
+        "\nStill in the shop: " + ("، ".join(x["name"] for x in (shop.get("in_shop") or [])[:15]) or "(none)") +
+        "\nWhat Saudis type about skins on YouTube right now:\n" +
+        ("\n".join(f"- {k}: " + " | ".join(v) for k, v in (sk.get("autocomplete") or {}).items() if v) or "- (none)") +
+        "\nArabic skin Shorts of the last 14 days, fastest first:\n" +
+        ("\n".join(f"- {x['views']:,} views in {x['age_days']:.0f} days ({x['per_day'] or 0:,}/day): {x['title']}"
+                   for x in sk.get("shorts") or []) or "- (none)"))
     cal = calendar_sa.describe(today_sa())
     used = past_block(past_ideas(), avoid)
-    if len(set(cats)) == 1:
+    if len(set(cats)) == 1 and cats[0] == SKIN_CAT:
+        task = (f"invent {n} NEW situation ideas, each built around a DIFFERENT skin that is trending TODAY according "
+                f"to the SKINS evidence (a skin that came into the Fortnite shop today, or a skin rising in the "
+                f"Saudi searches and the fresh skin Shorts): wanting it, saving for it, a sibling buying it first, "
+                f"a parent's reaction, showing it off in the lobby... The skin's name may be said; the pictures "
+                f"never show the skin itself.")
+    elif len(set(cats)) == 1:
         task = (f"invent {n} NEW situation ideas, all with the angle {cats[0]}, each built around a DIFFERENT game "
                 f"trend from the evidence.")
     else:
@@ -989,6 +1077,9 @@ singers):
 {ch['rising']}
 
 Fortnite right now (official in-game news, in Arabic): {ch['fortnite']}
+
+SKINS trending today:
+{skins_block}
 
 Top free games in the Saudi App Store today (phones): {ch['ios']}
 

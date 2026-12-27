@@ -51,16 +51,6 @@ EVENTS = [
      10, "كأس آسيا"),
 ]
 
-# What everyone is playing in this period (dated, so it drops out by itself): (from, until, line)
-GAME_WAVES = [
-    (date(2026, 11, 19), date(2027, 3, 31),
-     "GTA 6 نزلت 19 نوفمبر على بلايستيشن 5 وإكس بوكس وصارت أكبر إطلاق ترفيهي في التاريخ: اللي يلعبها يتفاخر "
-     "واللي ما عنده جهاز يتحسّر"),
-    (date(2026, 12, 18), date(2027, 2, 28),
-     "روبلوكس: أكثر الألعاب لعبًا في 2026 Brookhaven وSteal An Egg و99 Nights in the Forest وBlox Fruits، "
-     "ولعبة الرعب Scary Shawarma Kiosk انتشرت عندنا، وWWE Fight or Ride نزلت 21 ديسمبر"),
-]
-
 # Outfits for the pictures (English, added to every scene prompt of that day)
 OUTFIT = {
     "eid": "everyone wears new festive Eid clothes (the men a clean white thobe, the women a colourful new dress)",
@@ -149,9 +139,6 @@ def describe(d: date | None = None) -> str:
             lines.append(f"اليوم افتتاح {name}")
         elif start < d <= end:
             lines.append(f"اليوم {(d - start).days + 1} من {short} في السعودية (والنهائي {end.day} فبراير)")
-    waves = [w for a, b, w in GAME_WAVES if a <= d <= b]
-    if waves:
-        lines.append("ترندات الألعاب الكبيرة هالفترة: " + " | ".join(waves))
     sc = school(d)
     if sc:
         lines.append(f"المدارس: {sc}")

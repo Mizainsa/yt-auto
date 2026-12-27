@@ -42,6 +42,25 @@ SCHOOL_1448 = [
 # Fixed national days: (month, day, name, days of build-up before it)
 NATIONAL = [(9, 23, "اليوم الوطني السعودي", 7), (2, 22, "يوم التأسيس", 7), (3, 11, "يوم العلم", 2)]
 
+# Big dated events the whole country follows: (start, end, name, days of build-up, short name for "day N of")
+# AFC Asian Cup 2027: Saudi Arabia hosts, 7 Jan - 5 Feb 2027, opening Saudi Arabia v Palestine at King Fahd stadium
+# in Riyadh, final 5 Feb (AFC / okaz / aawsat, checked 2026-12-27).
+EVENTS = [
+    (date(2027, 1, 7), date(2027, 2, 5),
+     "كأس آسيا 2027 في السعودية (الافتتاح السعودية ضد فلسطين في استاد الملك فهد بالرياض، والنهائي 5 فبراير)",
+     10, "كأس آسيا"),
+]
+
+# What everyone is playing in this period (dated, so it drops out by itself): (from, until, line)
+GAME_WAVES = [
+    (date(2026, 11, 19), date(2027, 3, 31),
+     "GTA 6 نزلت 19 نوفمبر على بلايستيشن 5 وإكس بوكس وصارت أكبر إطلاق ترفيهي في التاريخ: اللي يلعبها يتفاخر "
+     "واللي ما عنده جهاز يتحسّر"),
+    (date(2026, 12, 18), date(2027, 2, 28),
+     "روبلوكس: أكثر الألعاب لعبًا في 2026 Brookhaven وSteal An Egg و99 Nights in the Forest وBlox Fruits، "
+     "ولعبة الرعب Scary Shawarma Kiosk انتشرت عندنا، وWWE Fight or Ride نزلت 21 ديسمبر"),
+]
+
 # Outfits for the pictures (English, added to every scene prompt of that day)
 OUTFIT = {
     "eid": "everyone wears new festive Eid clothes (the men a clean white thobe, the women a colourful new dress)",
@@ -123,6 +142,16 @@ def describe(d: date | None = None) -> str:
             lines.append(f"اليوم أول يوم في {o['name']}" if o["key"] != "national" else f"اليوم {o['name']}")
         else:
             lines.append(f"اليوم {1 - o['days']} من {o['name']}")
+    for start, end, name, before, short in EVENTS:
+        if 0 < (start - d).days <= before:
+            lines.append(f"باقي {(start - d).days} يوم على {name}")
+        elif d == start:
+            lines.append(f"اليوم افتتاح {name}")
+        elif start < d <= end:
+            lines.append(f"اليوم {(d - start).days + 1} من {short} في السعودية (والنهائي {end.day} فبراير)")
+    waves = [w for a, b, w in GAME_WAVES if a <= d <= b]
+    if waves:
+        lines.append("ترندات الألعاب الكبيرة هالفترة: " + " | ".join(waves))
     sc = school(d)
     if sc:
         lines.append(f"المدارس: {sc}")
@@ -141,6 +170,9 @@ def big_day(d: date | None = None) -> str | None:
             return o["name"]
         if o["key"] == "national" and o["days"] in (0, 1) and o["name"] != "يوم العلم":
             return o["name"]
+    for start, end, name, before, short in EVENTS:
+        if d == start:
+            return f"افتتاح {short} في السعودية"
     return None
 
 

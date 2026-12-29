@@ -866,6 +866,9 @@ def day_track(day=None, slot=None) -> str:
     if big and run_slot() == 0 and "المواسم والمناسبات" in SERIES:
         TRACK_WHY.update(why=f"occasion today: {big}")
         return "المواسم والمناسبات"
+    if run_slot() == 0:      # owner, 2026-12-30: every day's afternoon Short is the game trend of that moment
+        TRACK_WHY.update(why="daily game trend")
+        return TREND_TRACK
     if os.environ.get("LEARN", "1") == "0":
         return base
     try:

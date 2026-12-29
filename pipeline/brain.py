@@ -690,9 +690,9 @@ def main():
         episode = ideas.next_episode(series)
         hook = "story" if story else (ideas.SERIES[series].get("hook") or ideas.hook_type())
         seeds = list(dict.fromkeys(ideas.SERIES[series]["seeds"]
-                                   + ([] if story else ["روبلوكس", "فورت نايت", "ببجي", "تحديث"])))
+                                   + ([] if story else ["تحديث", "لعبة جديدة", "قيمنق"])))
     else:
-        cat = ideas.SKIN_CAT if track == ideas.SKIN_TRACK else (os.environ.get("CATEGORY") or ideas.day_category())
+        cat = os.environ.get("CATEGORY") or ideas.day_category()
         episode = None
         hook = ideas.hook_type()
         seeds = None

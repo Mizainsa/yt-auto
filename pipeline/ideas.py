@@ -8,8 +8,10 @@ Sources (all free, no API key, all tested from a cloud machine):
   3. Steam "most played" chart -> the PC games with the most players right now.
   4. Google Trends "Trending now" RSS (geo=SA) -> what Saudi Arabia is searching today (game terms only).
   5. Saudi game charts (added 2026-12-17): Roblox's own Saudi "Top Trending" and "Up-and-Coming" lists, the
-     rising YouTube searches in Saudi Arabia this week (Google Trends through trendspy), Fortnite's in-game news
-     in Arabic with the game version (fortnite-api.com), and the top free games of the Saudi App Store.
+     rising YouTube searches in Saudi Arabia this week (Google Trends through trendspy), and the top free games of
+     the Saudi App Store.
+  6. YouTube's own gaming page for each Gulf country and this week's most viewed gaming videos (2026-12-29).
+     detect_trends() reads them and decides which games are the trend; no game name is written in this file.
 An LLM then invents NEW sketch ideas, each built around one trend from that evidence,
 skipping anything already used (state/ideas_used.json and the titles already on the channel).
 
@@ -64,27 +66,23 @@ WEB_CLIENT = {"clientName": "WEB", "clientVersion": "2.20261210.01.00", "hl": "e
 # Sketch angles (owner, 2026-12-14: funny gamer dialogues for teenage girls and boys, never advice).
 # Every angle has its own seed searches; the trend of the day is found by TREND_SEEDS.
 CATEGORIES = {
-    "مقالب القيمرز": ["مقلب قيمر", "مقلب في صاحبي ببجي"],
+    "مقالب القيمرز": ["مقلب قيمر", "مقلب في صاحبي وهو يلعب"],
     "الأهل وقت اللعب": ["امي وانا العب", "ابوي وانا العب"],
-    "اللاق والنت": ["لاق ببجي", "النت فصل وانا العب"],
-    "التحديث الجديد": ["تحديث فورت نايت", "سيزون جديد"],
+    "اللاق والنت": ["لاق في اللعبة", "النت فصل وانا العب"],
+    "التحديث الجديد": ["تحديث جديد", "سيزون جديد"],
     "السكنات والشحن": ["سكن جديد", "شحن شدات"],
     "التيم والسكواد": ["خيانة التيم", "سكواد قيمرز"],
     "الخسارة والرانك": ["خسرت الرانك", "قيمر معصب"],
     "الأخ الصغير": ["اخوي الصغير يلعب", "اخوي خرب حسابي"],
-    "تحدي الإخوان": ["تحدي ببجي", "تحدي ماين كرافت"],
+    "تحدي الإخوان": ["تحدي اخوي في لعبة", "تحدي قيمرز"],
     "البنات والقيمنق": ["بنت قيمر", "قيمر بنت سعودية"],
 }
-# The skins engine (owner, 2026-12-27): every skin video is built on what is trending TODAY — the skins that
-# entered Fortnite's Item Shop today (fortnite-api.com, live) and the skin Shorts and searches rising on YouTube in
-# Saudi Arabia this week. Nothing is written in by hand.
-SKIN_TRACK = "سكنات الترند"
-SKIN_CAT = "سكن الترند"
-SKIN_SEEDS = ["سكن", "سكنات", "سكن جديد", "سكنات فورت نايت", "سكن روبلوكس"]
-SKIN_MIN = 2            # at least 2 of every 10 videos are skin videos
-# Generic seeds: their autocomplete names the games, updates and seasons that are rising this week.
-TREND_SEEDS = ["تحديث", "سيزون جديد", "لعبة جديدة", "قيمنق", "روبلوكس", "فورت نايت", "ماين كرافت",
-               "ببجي", "فري فاير", "براول ستارز", "كلاش رويال", "فيفا", "قراند"]
+# Generic seeds, no game names (owner, 2026-12-29: nothing fixed): autocomplete itself names what is rising.
+TREND_SEEDS = ["تحديث", "سيزون جديد", "لعبة جديدة", "قيمنق", "سكن جديد", "ماب جديد", "ترند الالعاب"]
+# YouTube's gaming page is read for these countries (owner, 2026-12-29: Saudi Arabia and the Gulf).
+GULF = {"SA": "Saudi Arabia", "AE": "UAE", "KW": "Kuwait", "QA": "Qatar", "BH": "Bahrain", "OM": "Oman"}
+GAMING_PAGE = "UCOpNcN46UbXVtpKMrmU4Abg"      # youtube.com/gaming
+GAME_QUERIES = ["قيمنق", "لعبة جديدة", "سكن جديد", "ماب جديد", "تحديث اللعبة"]
 SEEDS = list(dict.fromkeys(TREND_SEEDS + [q for qs in CATEGORIES.values() for q in qs]))
 FRESH_DAYS = 21                 # "trending now" window for Shorts
 
@@ -193,7 +191,7 @@ SERIES = {
 # The order the tracks come round (two videos a day, 24 runs = 12 days): the channel is general (owner, 2026-12-19) —
 # daily life of the kid and the family at home (half of the runs), the game trend four times, and eight stories:
 # three library tales, one «how it is made», history twice, the street and the world.
-TRACKS = [SKIN_TRACK, "حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "حكايات", "أخوي الصغير", "قصص الشارع",
+TRACKS = ["حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "حكايات", "أخوي الصغير", "قصص الشارع",
           "أنا وأبوي", "كيف يصنع؟", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة",
           "حكايات", "أنا وأمي", TREND_TRACK, "قصص من العالم", "أخوي الصغير", "حكاية من التاريخ",
           "أنا وأبوي", "حكايات", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة"]
@@ -438,7 +436,7 @@ def roblox_sa(n: int = 15) -> dict:
     return out
 
 
-def yt_rising_sa(keywords=("روبلوكس", "فورت نايت", "ماين كرافت"), n: int = 8) -> dict:
+def yt_rising_sa(keywords=("لعبة", "قيمنق", "سكن"), n: int = 8) -> dict:
     """Rising YouTube searches in Saudi Arabia over the last 7 days (Google Trends, YouTube search, through
     trendspy). Google answers "quota exceeded" without a referer header, so it is sent; three calls a run."""
     from trendspy import Trends       # not installed on every engine: the caller records the ImportError
@@ -457,75 +455,80 @@ def yt_rising_sa(keywords=("روبلوكس", "فورت نايت", "ماين كر
     return out
 
 
-def fortnite_now() -> dict:
-    """Fortnite's in-game news in Arabic and the current game version (fortnite-api.com, no key)."""
-    r = requests.get("https://fortnite-api.com/v2/news/br", params={"language": "ar"}, headers=UA, timeout=30)
+def _collect_key(o, key: str, out: list):
+    if isinstance(o, dict):
+        if key in o:
+            out.append(o[key])
+        for v in o.values():
+            _collect_key(v, key, out)
+    elif isinstance(o, list):
+        for v in o:
+            _collect_key(v, key, out)
+
+
+def _text(o) -> str:
+    o = o or {}
+    return (o.get("simpleText") or "".join(r.get("text", "") for r in o.get("runs") or [])).strip()
+
+
+def _video_row(v: dict, meta: str) -> dict | None:
+    views, age = _views(meta), _age_days(meta)
+    if not v.get("videoId") or not views or not age:
+        return None
+    return {"id": v["videoId"], "title": _text(v.get("title")), "views": views, "age_days": age,
+            "per_day": round(views / age)}
+
+
+def gaming_page(gl: str) -> dict:
+    """YouTube's own gaming page in one country: its trending gaming videos and the most watched live games."""
+    r = requests.post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", headers=UA, timeout=30,
+                      json={"context": {"client": {**WEB_CLIENT, "gl": gl}}, "browseId": GAMING_PAGE})
     r.raise_for_status()
-    news = [{"title": (m.get("title") or "").strip(), "body": (m.get("body") or "").strip()[:160]}
-            for m in ((r.json().get("data") or {}).get("motds") or [])
-            if (m.get("title") or "").strip(" -")]
-    version = None
-    try:
-        b = requests.get("https://fortnite-api.com/v2/aes", headers=UA, timeout=30).json()
-        m = re.search(r"Release-(\d+\.\d+)", (b.get("data") or {}).get("build") or "")
-        version = m.group(1) if m else None
-    except Exception:  # noqa: BLE001
-        pass
-    return {"version": version, "news": news[:6]}
+    cards, games = [], []
+    _collect_key(r.json(), "videoCardRenderer", cards)
+    _collect_key(r.json(), "gameDetailsRenderer", games)
+    rows = [_video_row(v, _text(v.get("metadataText"))) for v in cards]
+    return {"videos": [x for x in rows if x],
+            "live_games": [f"{_text(g.get('title'))} ({_text(g.get('liveViewersText'))})" for g in games]}
 
 
-def fortnite_shop() -> dict:
-    """Today's Fortnite Item Shop outfits in Arabic (fortnite-api.com, no key): the ones that came in today first."""
-    r = requests.get("https://fortnite-api.com/v2/shop", params={"language": "ar"}, headers=UA, timeout=30)
+def week_search(query: str) -> list[dict]:
+    """This week's most viewed videos of a query (sort = views, upload date = this week)."""
+    r = requests.post("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", headers=UA, timeout=30,
+                      json={"context": {"client": WEB_CLIENT}, "query": query, "params": "CAMSAggD"})
     r.raise_for_status()
-    data = r.json().get("data") or {}
-    today = str(data.get("date") or "")[:10]
-    seen, new, rest = set(), [], []
-    for e in data.get("entries") or []:
-        for it in e.get("brItems") or []:
-            name = (it.get("name") or "").strip()
-            if (it.get("type") or {}).get("value") != "outfit" or not name or name in seen:
-                continue
-            seen.add(name)
-            row = {"name": name, "set": ((e.get("layout") or {}).get("name") or "").strip(),
-                   "price": e.get("finalPrice"), "leaves": str(e.get("outDate") or "")[:10]}
-            (new if str(e.get("inDate") or "")[:10] == today else rest).append(row)
-    return {"date": today, "new_today": new[:15], "in_shop": rest[:25]}
+    vids: list = []
+    _collect_key(r.json(), "videoRenderer", vids)
+    rows = [_video_row(v, f"{_text(v.get('viewCountText'))} {_text(v.get('publishedTimeText'))}") for v in vids]
+    return [x for x in rows if x and _AR.search(x["title"])]
 
 
-_SKIN_WORD = re.compile(r"سكن|سكين|skin|outfit|اوتفت", re.I)
-
-
-def skin_trends(pause: float = 0.6) -> dict:
-    """The skins trending today: Fortnite's shop (new today), what Saudis type about skins on YouTube, and the
-    Arabic skin Shorts of the last 14 days, fastest first. About 8 searches; failures are named in errors."""
-    out = {"shop": {}, "autocomplete": {}, "shorts": [], "errors": []}
-    try:
-        out["shop"] = fortnite_shop()
-    except Exception as e:  # noqa: BLE001
-        out["errors"].append(f"fortnite shop: {str(e)[:160]}")
-    for q in SKIN_SEEDS:
+def youtube_games(pause: float = 0.6) -> dict:
+    """What is trending in games on YouTube in the Gulf now, with no game named beforehand. A video trending in
+    several countries is kept once with all its countries."""
+    vids: dict[str, dict] = {}
+    live, errors = [], []
+    for gl in GULF:
         try:
-            out["autocomplete"][q] = [x for x in suggest(q) if _AR.search(x) or "skin" in x.lower()][:8]
+            page = gaming_page(gl)
+            for x in page["videos"]:
+                vids.setdefault(x["id"], {**x, "countries": []})["countries"].append(gl)
+            live = live or page["live_games"]
         except Exception as e:  # noqa: BLE001
-            out["errors"].append(f"suggest '{q}': {str(e)[:120]}")
+            errors.append(f"gaming page {gl}: {str(e)[:120]}")
         time.sleep(pause)
-    queries = ["سكن جديد فورت نايت", "سكنات فورت نايت الجديدة", "سكن روبلوكس جديد"]
-    queries += [v[0] for v in out["autocomplete"].values() if v][:3]
-    queries += [f"سكن {x['name']} فورت نايت" for x in (out["shop"].get("new_today") or [])[:2]]
-    found: dict[str, dict] = {}
-    for q in dict.fromkeys(queries):
+    week: dict[str, dict] = {}
+    for q in GAME_QUERIES:
         try:
-            for it in shorts_search(q):
-                if _AR.search(it["title"]) and _SKIN_WORD.search(it["title"]) \
-                        and (it["age_days"] or 999) <= 14 and it["views"] >= 300:
-                    if it["id"] not in found or it["views"] > found[it["id"]]["views"]:
-                        found[it["id"]] = it
+            for x in week_search(q):
+                week.setdefault(x["id"], x)
         except Exception as e:  # noqa: BLE001
-            out["errors"].append(f"search '{q}': {str(e)[:120]}")
+            errors.append(f"week search '{q}': {str(e)[:120]}")
         time.sleep(pause)
-    out["shorts"] = sorted(found.values(), key=lambda x: x["per_day"] or 0, reverse=True)[:15]
-    return out
+    by_speed = lambda d: sorted(d.values(), key=lambda x: -x["per_day"])  # noqa: E731
+    # Saudi Arabia first, then what trends in more Gulf countries, then speed
+    top = sorted(vids.values(), key=lambda x: ("SA" not in x["countries"], -len(x["countries"]), -x["per_day"]))
+    return {"trending": top[:45], "week": by_speed(week)[:40], "live_games": live[:12], "errors": errors}
 
 
 def ios_top_sa(n: int = 20) -> list[str]:
@@ -572,7 +575,7 @@ def outlier_shorts(cands: list[dict], most: int = 12, keep: int = 10, errors: li
 def saudi_charts() -> tuple[dict, list[str]]:
     """All four Saudi charts; a source that fails is left out and named in the errors."""
     out, errors = {}, []
-    for key, fn in (("roblox_sa", roblox_sa), ("yt_rising_sa", yt_rising_sa), ("fortnite", fortnite_now),
+    for key, fn in (("roblox_sa", roblox_sa), ("yt_rising_sa", yt_rising_sa),
                     ("ios_top_sa", ios_top_sa)):
         try:
             out[key] = fn()
@@ -586,7 +589,7 @@ def saudi_charts() -> tuple[dict, list[str]]:
 def rising_queries(charts: dict, most: int = 4) -> list[str]:
     """A few rising Saudi YouTube searches to add to the Shorts searches: only those about a game (a rising
     search that is just a person's name is no game trend)."""
-    game_words = ("روبلوكس", "روب ", "فورت", "ماين", "ماب", "سكن", "تحديث", "سيزون")
+    game_words = ("لعب", "العاب", "قيم", "ماب", "سكن", "تحديث", "سيزون")
     qs = [q for v in (charts.get("yt_rising_sa") or {}).values() for q in v
           if _AR.search(q) and any(w in q + " " for w in game_words)]
     return list(dict.fromkeys(qs))[:most]
@@ -599,15 +602,14 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
     About 35 YouTube searches; YouTube answers 403 to a machine that searches too much, so after three
     refusals in a row it waits once and then stops searching (autocomplete still carries the trends)."""
     if seeds is None:
-        seeds = list(dict.fromkeys(TREND_SEEDS + (CATEGORIES.get(category)
-                                                  or (SKIN_SEEDS if category == SKIN_CAT else []))))
+        seeds = list(dict.fromkeys(TREND_SEEDS + (CATEGORIES.get(category) or [])))
     errors: list[str] = []
     searched: dict[str, list[str]] = {}
     queries: list[str] = []
     charts, chart_errors = saudi_charts()
     errors += chart_errors
-    skins = skin_trends(pause)          # first, while YouTube still answers every search
-    errors += skins.pop("errors", [])
+    games = youtube_games(pause)        # first, while YouTube still answers every search
+    errors += games.pop("errors", [])
     for s in seeds:
         try:
             sug = [x for x in suggest(s) if _AR.search(x)]
@@ -658,7 +660,7 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
     except Exception as e:  # noqa: BLE001
         errors.append(f"steam: {e}")
         steam = []
-    ev = {"collected_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "skins": skins,
+    ev = {"collected_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "yt_games": games,
           "queries": len(dict.fromkeys(queries)), "autocomplete": searched,
           "fresh_shorts": fresh[:40], "hot_shorts": hot[:40], "proven_shorts": proven[:40],
           "outlier_shorts": outliers, "shorts_total": len(allv), "steam_top": steam, "google_trends_sa": trends,
@@ -667,10 +669,9 @@ def collect(seeds: list[str] | None = None, expand: int = 2, pause: float = 0.6,
         f"from {ev['queries']} searches, {len(steam)} Steam games, {len(trends)} Google trends, "
         f"Roblox SA {sum(len(v) for v in (charts.get('roblox_sa') or {}).values())}, "
         f"rising searches {sum(len(v) for v in (charts.get('yt_rising_sa') or {}).values())}, "
-        f"Fortnite news {len((charts.get('fortnite') or {}).get('news') or [])}, "
         f"App Store {len(charts.get('ios_top_sa') or [])}, outliers {len(outliers)}, "
-        f"skins: {len((skins.get('shop') or {}).get('new_today') or [])} new in the Fortnite shop today, "
-        f"{len(skins.get('shorts') or [])} skin Shorts, {len(errors)} errors")
+        f"YouTube gaming page {len(games['trending'])} videos, this week {len(games['week'])}, "
+        f"{len(errors)} errors")
     return ev
 
 
@@ -785,7 +786,7 @@ def hook_type(day=None, slot=None) -> str:
 
 LEARN_MIN = 10          # published videos at least LEARN_AGE days old before the views steer the tracks
 LEARN_AGE = 2
-TREND_MIN = 4           # the trend of the day keeps at least 4 of every 10 videos (it wins most often: 2026-12-27)
+TREND_MIN = 5           # the trend of the day keeps at least 5 of every 10 videos (it wins most often: 2026-12-27)
 PAUSE_DAYS = 10         # a track with 2+ measured videos and no win sits out, and is tried again after this many days
 TRACK_WHY = {"why": "rotation"}
 
@@ -800,8 +801,8 @@ def track_of(r: dict) -> str | None:
     for name in SERIES:
         if re.match(re.escape(name) + r"\s*\d+\s*[:：]", title):
             return name
-    if r.get("category") == SKIN_CAT:
-        return SKIN_TRACK
+    if r.get("category") == "سكن الترند":     # the skin videos of 2026-12-27/28
+        return TREND_TRACK
     if r.get("category") in CATEGORIES or (r.get("date") and not r.get("category")):
         return TREND_TRACK
     return None
@@ -833,9 +834,6 @@ def learned_track(base: str) -> str:
         score[track_of(r)][0 if r["views"] >= med else 1] += 1
     recent = [track_of(r) for r in rows][-10:]
     last = recent[-1] if recent else None
-    if SKIN_TRACK in TRACKS and recent.count(SKIN_TRACK) < SKIN_MIN and last != SKIN_TRACK:
-        TRACK_WHY.update(why="skins quota", median=med, score=score)
-        return SKIN_TRACK
     if TREND_TRACK in TRACKS and len(recent) >= 7 and recent.count(TREND_TRACK) < TREND_MIN \
             and last != TREND_TRACK:
         TRACK_WHY.update(why="trend quota", median=med, score=score)
@@ -858,7 +856,7 @@ def day_track(day=None, slot=None) -> str:
     """The story track of this run: TRACK in the environment; for a given day/slot the calendar rotation; for the
     run of now the rotation until enough videos are measured, then learned_track()."""
     forced = os.environ.get("TRACK", "").strip()
-    if forced in SERIES or forced in (TREND_TRACK, SKIN_TRACK):
+    if forced in SERIES or forced == TREND_TRACK:
         TRACK_WHY.update(why="forced")
         return forced
     base = TRACKS[_turn(day, slot) % len(TRACKS)]
@@ -999,11 +997,8 @@ def chart_lines(ev: dict) -> dict:
                        for key, name in (("top-trending", "Top Trending"), ("up-and-coming", "Up-and-Coming"))
                        if rb.get(key)) or "- (none)"
     rising = "\n".join(f"- {k}: " + " | ".join(v) for k, v in (ev.get("yt_rising_sa") or {}).items() if v) or "- (none)"
-    fn = ev.get("fortnite") or {}
-    fortnite = (f"version {fn.get('version') or '?'}; news: " + " | ".join(
-        f"{x['title']}: {x['body']}" for x in fn.get("news", [])[:5])) if fn.get("news") else "(none)"
     ios = "، ".join(ev.get("ios_top_sa") or []) or "(none)"
-    return {"roblox": roblox, "rising": rising, "fortnite": fortnite, "ios": ios}
+    return {"roblox": roblox, "rising": rising, "ios": ios}
 
 
 def build_prompt(ev: dict, used_titles: list[str], n: int, cats: list[str] | None = None,
@@ -1023,26 +1018,13 @@ def build_prompt(ev: dict, used_titles: list[str], n: int, cats: list[str] | Non
     steam = "، ".join(ev.get("steam_top", [])) or "(none)"
     gtr = "\n".join(f"- {t['term']} ({t['traffic']})" for t in ev["google_trends_sa"][:20])
     ch = chart_lines(ev)
-    sk = ev.get("skins") or {}
-    shop = sk.get("shop") or {}
-    skins_block = (
-        "Fortnite Item Shop today (" + str(shop.get("date") or "?") + "), outfits that came in TODAY: " +
-        ("، ".join(f"{x['name']} ({x['set']}, {x['price']} V-Bucks)" for x in shop.get("new_today") or []) or "(none)") +
-        "\nStill in the shop: " + ("، ".join(x["name"] for x in (shop.get("in_shop") or [])[:15]) or "(none)") +
-        "\nWhat Saudis type about skins on YouTube right now:\n" +
-        ("\n".join(f"- {k}: " + " | ".join(v) for k, v in (sk.get("autocomplete") or {}).items() if v) or "- (none)") +
-        "\nArabic skin Shorts of the last 14 days, fastest first:\n" +
-        ("\n".join(f"- {x['views']:,} views in {x['age_days']:.0f} days ({x['per_day'] or 0:,}/day): {x['title']}"
-                   for x in sk.get("shorts") or []) or "- (none)"))
+    trends = "\n".join(
+        f"{i}. {t['game']} — {t['trend']} (strength {t['strength']}/10). Why: {t['why']} Proof: "
+        + " | ".join(str(x) for x in t["evidence"][:4])
+        for i, t in enumerate(ev.get("detected") or [], 1)) or "(none: find the trend in the evidence yourself)"
     cal = calendar_sa.describe(today_sa())
     used = past_block(past_ideas(), avoid)
-    if len(set(cats)) == 1 and cats[0] == SKIN_CAT:
-        task = (f"invent {n} NEW situation ideas, each built around a DIFFERENT skin that is trending TODAY according "
-                f"to the SKINS evidence (a skin that came into the Fortnite shop today, or a skin rising in the "
-                f"Saudi searches and the fresh skin Shorts): wanting it, saving for it, a sibling buying it first, "
-                f"a parent's reaction, showing it off in the lobby... The skin's name may be said; the pictures "
-                f"never show the skin itself.")
-    elif len(set(cats)) == 1:
+    if len(set(cats)) == 1:
         task = (f"invent {n} NEW situation ideas, all with the angle {cats[0]}, each built around a DIFFERENT game "
                 f"trend from the evidence.")
     else:
@@ -1076,10 +1058,9 @@ Rising YouTube searches in Saudi Arabia this week (Google Trends; ignore names o
 singers):
 {ch['rising']}
 
-Fortnite right now (official in-game news, in Arabic): {ch['fortnite']}
-
-SKINS trending today:
-{skins_block}
+THE GAME TRENDS IN SAUDI ARABIA AND THE GULF RIGHT NOW, strongest first (found today by analysing YouTube's gaming
+page in every Gulf country and this week's most viewed gaming videos):
+{trends}
 
 Top free games in the Saudi App Store today (phones): {ch['ios']}
 
@@ -1092,10 +1073,9 @@ Every idea already made (title — situation / twist). Do NOT repeat any situati
 {used}
 
 TASK: {task}
-Pick trends Saudi teenagers really play (mobile and console first: Roblox, Fortnite, PUBG Mobile, Minecraft,
-Free Fire, Brawl Stars, Clash, FC, GTA... — but only when the evidence shows it is rising NOW, e.g. a new update,
-season or event appears in autocomplete, in fresh Shorts, in the Saudi Roblox chart, in the rising Saudi
-searches or in the Fortnite news). A game on the Saudi Roblox chart may be played as itself (its name and how it
+Build every idea on one of THE GAME TRENDS above, the strongest first, a different one per idea: the exact thing that
+is trending (the map, mode, skin, update or challenge) must drive the situation, so a player recognises it at once.
+Never pick a game from your own memory: a game that is not in today's evidence is not a trend. A game on the Saudi Roblox chart may be played as itself (its name and how it
 plays), but never show or name a real person even when a game is named after one. Each idea must name its trend and the evidence
 line that proves it, must not copy any existing video's title or turn, and must grip girls and boys
 alike. Return ONLY JSON:
@@ -1231,6 +1211,58 @@ def _validate(n: int):
     return ok
 
 
+def _validate_trends(d):
+    ts = d.get("trends") if isinstance(d, dict) else None
+    if not isinstance(ts, list) or not ts:
+        raise ValueError("no trends")
+    for t in ts:
+        if not isinstance(t, dict) or {"game", "trend", "why", "evidence", "strength"} - set(t) \
+                or not isinstance(t["evidence"], list) or not t["evidence"]:
+            raise ValueError("trend incomplete")
+        float(t["strength"])
+
+
+def detect_trends(ev: dict, generate) -> list[dict]:
+    """Gemini reads what YouTube shows in the Gulf now and says which games, and what in them, are the trend."""
+    yg = ev.get("yt_games") or {}
+
+    def rows(xs):
+        return "\n".join(f"- {x['views']:,} views in {x['age_days']:.1f} days ({x['per_day']:,}/day)"
+                         + (f" [{', '.join(x['countries'])}]" if x.get("countries") else "") + f": {x['title']}"
+                         for x in xs) or "- (none)"
+    ch = chart_lines(ev)
+    auto = "\n".join(f"- {k}: " + " | ".join(v[:8]) for k, v in (ev.get("autocomplete") or {}).items() if v)
+    prompt = f"""You are a trend analyst. Find which VIDEO GAMES, and what exactly in them, are the trend among teenagers in
+Saudi Arabia and the Gulf right now. Use only the data below, collected from YouTube today; never your own memory.
+
+YouTube's gaming page, trending videos per Gulf country (the strongest signal; more countries = stronger):
+{rows(yg.get('trending') or [])}
+
+This week's most viewed Arabic videos from general gaming searches (ignore the ones that are not video games):
+{rows(yg.get('week') or [])}
+
+Fresh Arabic gaming Shorts, fastest first:
+{rows([x for x in ev.get('fresh_shorts') or [] if x.get('per_day')][:25])}
+
+What Saudis type into YouTube:
+{auto or '- (none)'}
+
+Rising YouTube searches in Saudi Arabia: {ch['rising']}
+Roblox chart in Saudi Arabia: {ch['roblox']}
+Most watched live games worldwide (weak signal): {'، '.join(yg.get('live_games') or []) or '(none)'}
+
+Group the videos by game, then by what they share (a map, a mode, a skin, an update, a challenge). A trend needs
+several signals, not one video. A streamer or a channel's own series is not a trend; the game played in it is.
+Evidence is copied from the data, with its numbers. Return ONLY JSON, 3 to 5 trends, strongest first:
+{{"trends":[{{"game":"<name as Saudis say it>","trend":"<exactly what is trending in it, Arabic>",
+"why":"<one sentence>","evidence":["<title and numbers>"],"strength":<1-10>}}]}}"""
+    found = generate(prompt, temperature=0.2, validate=_validate_trends)["trends"]
+    found.sort(key=lambda t: -float(t["strength"]))
+    for t in found:
+        log(f"trend {t['strength']}/10: {t['game']} | {t['trend']}")
+    return found[:5]
+
+
 def invent(ev: dict, generate, n: int = 3, category: str | None = None, episode: int | None = None,
            avoid: list[dict] | None = None, note: str | None = None) -> list[dict]:
     """generate(prompt, temperature=..., validate=...) -> parsed JSON (brain.text_generate).
@@ -1238,6 +1270,12 @@ def invent(ev: dict, generate, n: int = 3, category: str | None = None, episode:
     story-library seed note of this episode (story_library.pick_seed), carried into the prompt as it is."""
     series = category if category in SERIES else None
     cats = [category] * n if category else pick_categories(n)
+    if not series and "detected" not in ev:
+        try:
+            ev["detected"] = detect_trends(ev, generate)
+        except Exception as e:  # noqa: BLE001
+            log(f"trend detection failed, the writer reads the raw evidence: {str(e)[:200]}")
+            ev["detected"] = []
     data = generate(build_prompt(ev, history(), n, cats, series, episode, avoid, note), temperature=0.9,
                     validate=_validate(n))
     ideas = data["ideas"][:n]

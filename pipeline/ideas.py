@@ -1235,6 +1235,9 @@ def detect_trends(ev: dict, generate) -> list[dict]:
                          for x in xs) or "- (none)"
     ch = chart_lines(ev)
     auto = "\n".join(f"- {k}: " + " | ".join(v[:8]) for k, v in (ev.get("autocomplete") or {}).items() if v)
+    since = str(date.fromordinal(today_sa().toordinal() - 5))
+    made = [f"{r.get('title')} ({r.get('trend') or r.get('game') or ''})" for r in past_ideas()
+            if str(r.get("date") or "")[:10] >= since]
     prompt = f"""You are a trend analyst. Find which VIDEO GAMES, and what exactly in them, are the trend among teenagers in
 Saudi Arabia and the Gulf right now. Use only the data below, collected from YouTube today; never your own memory.
 
@@ -1256,11 +1259,18 @@ Most watched live games worldwide (weak signal): {'، '.join(yg.get('live_games'
 
 Group the videos by game, then by what they share (a map, a mode, a skin, an update, a challenge). A trend needs
 several signals, not one video. A streamer or a channel's own series is not a trend; the game played in it is.
-Evidence is copied from the data, with its numbers. Return ONLY JSON, 3 to 5 trends, strongest first:
+Evidence is copied from the data, with its numbers.
+Our own videos of the last 5 days: {" | ".join(made) or "(none)"}
+"used" is true when one of them was already about this same thing (the same update, map, skin or mode; the same game
+alone does not count). Return ONLY JSON, 3 to 5 trends, strongest first:
 {{"trends":[{{"game":"<name as Saudis say it>","trend":"<exactly what is trending in it, Arabic>",
-"why":"<one sentence>","evidence":["<title and numbers>"],"strength":<1-10>}}]}}"""
+"why":"<one sentence>","evidence":["<title and numbers>"],"strength":<1-10>,"used":<true|false>}}]}}"""
     found = generate(prompt, temperature=0.2, validate=_validate_trends)["trends"]
     found.sort(key=lambda t: -float(t["strength"]))
+    fresh = [t for t in found if t.get("used") is not True]
+    if fresh:                 # the same trend is not filmed again within 5 days while another one is up
+        log("already filmed: " + (" | ".join(t["trend"] for t in found if t not in fresh) or "none"))
+        found = fresh
     for t in found:
         log(f"trend {t['strength']}/10: {t['game']} | {t['trend']}")
     return found[:5]

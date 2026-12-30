@@ -87,27 +87,6 @@ def keys_dataset():
     raise SystemExit(f"keys dataset not ready: {out[-300:]}")
 
 
-def evening_slot(now=None, count=None) -> bool:
-    """True for the control page's own 20:07 start, which no longer makes a video. The page starts each slot once, so
-    the first start after 20:00 Riyadh is the slot; any later one that evening is the owner's button and goes on."""
-    import urllib.request
-    from datetime import datetime, timedelta, timezone
-    now = now or datetime.now(timezone(timedelta(hours=3)))
-    if now.hour < 20:
-        return False
-    if count is None:
-        since = now.replace(hour=20, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
-        url = (f"https://api.github.com/repos/{os.environ.get('GITHUB_REPOSITORY', 'Mizainsa/yt-auto')}/actions/workflows/"
-               f"daily-short.yml/runs?per_page=20&created=%3E%3D{since:%Y-%m-%dT%H:%M:%SZ}")
-        try:
-            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ.get('GH_TOKEN', '')}"})
-            count = json.load(urllib.request.urlopen(req, timeout=30))["total_count"]
-        except Exception as e:  # noqa: BLE001
-            log(f"could not count this evening's starts: {str(e)[:150]}")
-            count = 1
-    return count <= 1
-
-
 def main():
     if not os.environ.get("KAGGLE_API_TOKEN"):
         raise SystemExit("KAGGLE_API_TOKEN is missing")
@@ -121,9 +100,6 @@ def main():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import engines
     track = os.environ.get("TRACK", "").strip()
-    if not track and evening_slot():
-        notice("one video a day (owner, 2026-12-30): the evening slot makes no video")
-        return
     # Main engine since 2026-12-17: the whole Short on a GitHub runner with the free image services (no GPU queue).
     # Kaggle is used only when that engine cannot start (no token, or this month's free GitHub minutes are used).
     if engines.available() and os.environ.get("FORCE_KAGGLE") != "1":

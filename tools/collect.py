@@ -192,7 +192,7 @@ MAX_TRIES = 3            # tries per slot on GitHub's side, so a run that keeps 
 BACKUP = ("cloud", "colab")
 # Riyadh times of the daily slots (apps-script SLOTS). Since 2026-12-17 two a day: afternoon and evening; the morning
 # run (0) is no longer made, so the hours before 14:07 get no extra tries.
-SLOT_START = {1: (14, 7), 2: (20, 7)}
+SLOT_START = {1: (14, 7)}       # owner, 2026-12-30: one video a day, the afternoon one
 
 
 def fetch_branch():

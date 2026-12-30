@@ -196,6 +196,9 @@ TRACKS = ["حكاية من التاريخ", "أنا وأمي", TREND_TRACK, "ح�
           "حكايات", "أنا وأمي", TREND_TRACK, "قصص من العالم", "أخوي الصغير", "حكاية من التاريخ",
           "أنا وأبوي", "حكايات", "قوانين بيتنا الغريبة", TREND_TRACK, "نوف ضد سلطان", "أيام المدرسة"]
 
+# owner, 2026-12-30: two videos a day, the afternoon one is the game trend, the evening one a family series
+FAMILY_TRACKS = ["أنا وأمي", "أنا وأبوي", "أخوي الصغير", "نوف ضد سلطان", "قوانين بيتنا الغريبة", "أيام المدرسة"]
+
 # ------------------------------------------------------------------ story libraries (story_library.py)
 _HERE = _Path(__file__).resolve().parent
 HISTORY_FILE = "data/history.jsonl"     # the permanent episode list on main (tools/collect.py adds each video)
@@ -786,7 +789,6 @@ def hook_type(day=None, slot=None) -> str:
 
 LEARN_MIN = 10          # published videos at least LEARN_AGE days old before the views steer the tracks
 LEARN_AGE = 2
-TREND_MIN = 5           # the trend of the day keeps at least 5 of every 10 videos (it wins most often: 2026-12-27)
 PAUSE_DAYS = 10         # a track with 2+ measured videos and no win sits out, and is tried again after this many days
 TRACK_WHY = {"why": "rotation"}
 
@@ -812,8 +814,8 @@ def learned_track(base: str) -> str:
     """Thompson sampling over the tracks from the channel's own views: a video "wins" when its views reach the
     median of the channel's videos that are at least LEARN_AGE days old. Each track draws from
     Beta(1 + wins, 1 + losses) and the highest draw makes the next video, so the mix moves toward what viewers
-    watch and still tries the others. The track of the last video never repeats at once, and the trend of the
-    day keeps at least TREND_MIN of every 10 videos. With fewer than LEARN_MIN measured videos the plain rotation
+    watch and still tries the others. This is the evening video: family series only, never the same
+    one two evenings in a row (the afternoon is always the game trend, see day_track). With fewer than LEARN_MIN measured videos the plain rotation
     (base) stays."""
     rows = [r for r in past_ideas() if track_of(r) and r.get("date")]
     rows.sort(key=lambda r: str(r["date"]))
@@ -834,17 +836,13 @@ def learned_track(base: str) -> str:
         score[track_of(r)][0 if r["views"] >= med else 1] += 1
     recent = [track_of(r) for r in rows][-10:]
     last = recent[-1] if recent else None
-    if TREND_TRACK in TRACKS and len(recent) >= 7 and recent.count(TREND_TRACK) < TREND_MIN \
-            and last != TREND_TRACK:
-        TRACK_WHY.update(why="trend quota", median=med, score=score)
-        return TREND_TRACK
     last_day = {}
     for r in rows:
         last_day[track_of(r)] = max(last_day.get(track_of(r), -1), -age(r))
     paused = {t for t in score if score[t][0] == 1 and score[t][1] >= 3          # no win in 2+ measured videos
               and -last_day.get(t, -10**6) < PAUSE_DAYS}                       # and tried within PAUSE_DAYS
-    pool = [t for t in dict.fromkeys(TRACKS) if t != last and t not in paused] or \
-        [t for t in dict.fromkeys(TRACKS) if t != last]
+    before = next((t for t in reversed(recent) if t in FAMILY_TRACKS), None)     # not the same series two evenings
+    pool = [t for t in FAMILY_TRACKS if t != before and t not in paused] or [t for t in FAMILY_TRACKS if t != before]
     draws = {t: random.betavariate(*score[t]) for t in pool}
     pick = max(draws, key=draws.get)
     TRACK_WHY.update(why="learned from views", median=med, score=score, paused=sorted(paused),
@@ -860,6 +858,8 @@ def day_track(day=None, slot=None) -> str:
         TRACK_WHY.update(why="forced")
         return forced
     base = TRACKS[_turn(day, slot) % len(TRACKS)]
+    if day is None and slot is None:
+        base = FAMILY_TRACKS[today_sa().toordinal() % len(FAMILY_TRACKS)]
     if day is not None or slot is not None:
         return base
     big = calendar_sa.big_day(today_sa())

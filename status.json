@@ -1,0 +1,279 @@
+{
+ "updated_at": "2027-01-02T17:47+03:00",
+ "today": {
+  "state": "none",
+  "warnings": []
+ },
+ "colab_seen": [
+  50814995938,
+  50816246585,
+  50827573562,
+  50854129668,
+  51041899998,
+  51118616641,
+  51317059249,
+  51390269732,
+  51572128426,
+  51631249902,
+  51775353129,
+  51819416832,
+  51938963555,
+  51980150123,
+  52099366073,
+  52133810006,
+  52142564377,
+  52282138501,
+  52344006729,
+  52453412832,
+  52507506442,
+  52571197458,
+  52614273523,
+  52737241080,
+  52798916342,
+  52953576215,
+  53005451060,
+  53129810419,
+  53170772390,
+  53288778687
+ ],
+ "tries": {},
+ "channel": {
+  "count": 33,
+  "titles": [
+   "صدمة سلطان من صفقة أخوه الصغير ⚽",
+   "أنا وأمي 3: فويس أمي اللي طوله خمس دقايق 📱",
+   "كود المليون بيقفل والسيرفر بيطردنا! 🥚",
+   "أيام المدرسة 4: رسالة مدرستي اللي وقفت قلبي!",
+   "أبوي يعرف ماب الرياض أكثر مني 🏙️",
+   "أنا وأمي 2: سر الكرتون اللي تحت السرير",
+   "وحش روبلوكس وفروة أبوي الدافئة 🧥",
+   "مقلب بلوكس فروت اللي فزع سلطان بالصالة! 🐍",
+   "أخوي الصغير 4: اختفاء كيس الشيبس في عز البرد",
+   "أنا وأبوي 1: سر البقعة الخضراء في تيشيرت أبوي"
+  ],
+  "links": {
+   "صدمة سلطان من صفقة أخوه الصغير ⚽": "https://youtube.com/shorts/2h2BazmteDU",
+   "أنا وأمي 3: فويس أمي اللي طوله خمس دقايق 📱": "https://youtube.com/shorts/PfTlTaBbtQM",
+   "كود المليون بيقفل والسيرفر بيطردنا! 🥚": "https://youtube.com/shorts/zZzc7TCmUbE",
+   "أيام المدرسة 4: رسالة مدرستي اللي وقفت قلبي!": "https://youtube.com/shorts/qxAZmkvyQWw",
+   "أبوي يعرف ماب الرياض أكثر مني 🏙️": "https://youtube.com/shorts/hQ_3JGi2kRU",
+   "أنا وأمي 2: سر الكرتون اللي تحت السرير": "https://youtube.com/shorts/vWZ-qBDdU_0",
+   "وحش روبلوكس وفروة أبوي الدافئة 🧥": "https://youtube.com/shorts/aJJDMjMrm-I",
+   "مقلب بلوكس فروت اللي فزع سلطان بالصالة! 🐍": "https://youtube.com/shorts/mDYoKsrqhes",
+   "أخوي الصغير 4: اختفاء كيس الشيبس في عز البرد": "https://youtube.com/shorts/i9nm01mXv0U",
+   "أنا وأبوي 1: سر البقعة الخضراء في تيشيرت أبوي": "https://youtube.com/shorts/FscsziEusFY"
+  }
+ },
+ "quota": {
+  "resource": "GPU",
+  "used": "2.62h",
+  "remaining": "27.38h",
+  "total": "30.00h",
+  "refreshAt": "2027-01-09T00:00:00+00:00"
+ },
+ "minutes": {
+  "used": 2298,
+  "limit": null
+ },
+ "control": {
+  "paused": false,
+  "auto_publish": true
+ },
+ "history": [
+  {
+   "date": "2026-12-29",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-29T17:08:53+00:00",
+   "title": "أخوي الصغير 4: اختفاء كيس الشيبس في عز البرد",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "cold_open"
+  },
+  {
+   "date": "2026-12-29",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 0,
+   "engine": "cloud",
+   "started_at": "2026-12-29T21:09:36+00:00",
+   "title": "مقلب بلوكس فروت اللي فزع سلطان بالصالة! 🐍",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "cold_open"
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-30T11:08:29+00:00",
+   "title": "وحش روبلوكس وفروة أبوي الدافئة 🧥",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "result"
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-30T17:08:33+00:00",
+   "title": "أنا وأمي 2: سر الكرتون اللي تحت السرير",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "irony"
+  },
+  {
+   "date": "2026-12-30",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-31",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-31",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2026-12-31T11:08:38+00:00",
+   "title": "أبوي يعرف ماب الرياض أكثر مني 🏙️",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "trap"
+  },
+  {
+   "date": "2026-12-31",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2026-12-31",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2026-12-31T17:08:32+00:00",
+   "title": "أيام المدرسة 4: رسالة مدرستي اللي وقفت قلبي!",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "challenge"
+  },
+  {
+   "date": "2026-12-31",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2027-01-01",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2027-01-01",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2027-01-01T11:08:24+00:00",
+   "title": "كود المليون بيقفل والسيرفر بيطردنا! 🥚",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "cold_open"
+  },
+  {
+   "date": "2027-01-01",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2027-01-01",
+   "slot": 2,
+   "engine": "cloud",
+   "started_at": "2027-01-01T17:08:40+00:00",
+   "title": "أنا وأمي 3: فويس أمي اللي طوله خمس دقايق 📱",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "result"
+  },
+  {
+   "date": "2027-01-01",
+   "slot": 2,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 0,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 1,
+   "engine": "cloud",
+   "started_at": "2027-01-02T11:08:21+00:00",
+   "title": "صدمة سلطان من صفقة أخوه الصغير ⚽",
+   "state": "ready",
+   "state_ar": "جاهز (GitHub)",
+   "published": true,
+   "hook": "irony"
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 1,
+   "title": null,
+   "state": "none",
+   "state_ar": "لم يبدأ",
+   "published": false
+  }
+ ]
+}

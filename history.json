@@ -1,0 +1,557 @@
+[
+ {
+  "date": "2026-12-22",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-22",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-22T11:08:37+00:00",
+  "title": "وش جاب صوت الطق في صالتنا؟! 😱",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2026-12-22",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-22",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-22T17:08:32+00:00",
+  "title": "نوف ضد سلطان 1: سلطان تورط بكرسي المساعد",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "result"
+ },
+ {
+  "date": "2026-12-22",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-23",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-23",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-23T11:08:30+00:00",
+  "title": "أيام المدرسة 2: جهازي بيحترق والسبب نوف!",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "irony"
+ },
+ {
+  "date": "2026-12-23",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-23",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-23T17:09:20+00:00",
+  "title": "حكايات 2: ذكاء الأب أنقذ السوني!",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "story"
+ },
+ {
+  "date": "2026-12-23",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-24",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-24",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-24T11:08:35+00:00",
+  "title": "أنا وأمي 1: لو خسرت هالدور بتضيع أجهزتي",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "challenge"
+ },
+ {
+  "date": "2026-12-24",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-24",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-24T17:09:03+00:00",
+  "title": "بوت كلاش الخارق جلط نوف! 🤖",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2026-12-24",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-25",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-25",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-25T11:08:20+00:00",
+  "title": "أخوي الصغير 3: فهود والستريك الضايع",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "result"
+ },
+ {
+  "date": "2026-12-25",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-25",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-25T17:08:28+00:00",
+  "title": "كيف يصنع؟ 1: وردة ماليزية نهايتها الغرق! 🌸",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "story"
+ },
+ {
+  "date": "2026-12-25",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-26",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-26",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-26T11:08:46+00:00",
+  "title": "قوانين بيتنا الغريبة 3: سر الزنوبة المقلوبة عند الباب 🩴",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "rule"
+ },
+ {
+  "date": "2026-12-26",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-26",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-26T17:08:51+00:00",
+  "title": "أيام المدرسة 3: ليش سلطان متمسك بالفروة؟ 🧥",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "challenge"
+ },
+ {
+  "date": "2026-12-26",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-27",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-27",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-27T15:57:56+00:00",
+  "title": "سلطان يبي سكن المتجر قبل يطير! 🪖",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-27",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-27T17:08:31+00:00",
+  "title": "ليفل الانفينيت في عز المربعانية ❄️",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "result"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-28",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-28",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-28T11:09:02+00:00",
+  "title": "سلطان والوزنة اللي جابت السكن لـ سكاي! ☕❄️",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "irony"
+ },
+ {
+  "date": "2026-12-28",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-28",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-28T17:09:30+00:00",
+  "title": "تحدي ماب رياض درايف والبرد ما يرحم! ❄️",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "trap"
+ },
+ {
+  "date": "2026-12-28",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 0,
+  "engine": "cloud",
+  "started_at": "2026-12-29T05:03:59+00:00",
+  "title": "تحديث الفينوم اللي ورّط سلطان بروبلوكس! 🐍",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "challenge"
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-29T11:08:44+00:00",
+  "title": "أنا وأبوي 1: سر البقعة الخضراء في تيشيرت أبوي",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "challenge"
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-29T17:08:53+00:00",
+  "title": "أخوي الصغير 4: اختفاء كيس الشيبس في عز البرد",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2026-12-29",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 0,
+  "engine": "cloud",
+  "started_at": "2026-12-29T21:09:36+00:00",
+  "title": "مقلب بلوكس فروت اللي فزع سلطان بالصالة! 🐍",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-30T11:08:29+00:00",
+  "title": "وحش روبلوكس وفروة أبوي الدافئة 🧥",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "result"
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-30T17:08:33+00:00",
+  "title": "أنا وأمي 2: سر الكرتون اللي تحت السرير",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "irony"
+ },
+ {
+  "date": "2026-12-30",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-31",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-31",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2026-12-31T11:08:38+00:00",
+  "title": "أبوي يعرف ماب الرياض أكثر مني 🏙️",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "trap"
+ },
+ {
+  "date": "2026-12-31",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2026-12-31",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2026-12-31T17:08:32+00:00",
+  "title": "أيام المدرسة 4: رسالة مدرستي اللي وقفت قلبي!",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "challenge"
+ },
+ {
+  "date": "2026-12-31",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2027-01-01",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2027-01-01",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2027-01-01T11:08:24+00:00",
+  "title": "كود المليون بيقفل والسيرفر بيطردنا! 🥚",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "cold_open"
+ },
+ {
+  "date": "2027-01-01",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2027-01-01",
+  "slot": 2,
+  "engine": "cloud",
+  "started_at": "2027-01-01T17:08:40+00:00",
+  "title": "أنا وأمي 3: فويس أمي اللي طوله خمس دقايق 📱",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "result"
+ },
+ {
+  "date": "2027-01-01",
+  "slot": 2,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2027-01-02",
+  "slot": 0,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ },
+ {
+  "date": "2027-01-02",
+  "slot": 1,
+  "engine": "cloud",
+  "started_at": "2027-01-02T11:08:21+00:00",
+  "title": "صدمة سلطان من صفقة أخوه الصغير ⚽",
+  "state": "ready",
+  "state_ar": "جاهز (GitHub)",
+  "published": true,
+  "hook": "irony"
+ },
+ {
+  "date": "2027-01-02",
+  "slot": 1,
+  "title": null,
+  "state": "none",
+  "state_ar": "لم يبدأ",
+  "published": false
+ }
+]
